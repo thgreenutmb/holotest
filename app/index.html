@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030b08">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jedi Holotest">
+<meta name="description" content="A portable Jedi training archive with holographic learning modules.">
+<title>Jedi Training Archive</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="device" id="device" aria-label="Jedi training archive">
+  <div class="hardware">
+    <div class="slot slot-left"></div><div class="slot slot-right"></div>
+    <div class="screw screw-tl"></div><div class="screw screw-tr"></div><div class="screw screw-bl"></div><div class="screw screw-br"></div>
+  </div>
+  <section class="launcher" id="launcher" aria-labelledby="archive-title">
+    <div class="launcher-effects" aria-hidden="true"></div>
+    <header class="launcher-header">
+      <div class="archive-mark" aria-hidden="true"><span></span><i></i><span></span></div>
+      <p class="eyebrow">Jedi training network</p>
+      <h1 id="archive-title">Training Archive</h1>
+      <p class="intro">Select a training module to begin.</p>
+      <div class="launcher-actions">
+        <a class="launcher-action-link launcher-action-primary" href="#/scoreboard" id="launcher-scoreboard-link">
+          <span>Scoreboard</span>
+          <span class="action-badge" id="launcher-contestant-count">0 contestants</span>
+        </a>
+        <a class="launcher-action-link" href="#/onboarding">Manage contestants</a>
+      </div>
+    </header>
+
+    <nav class="module-grid" aria-label="Training modules">
+      <a class="module-card module-card-active" href="#/holotest">
+        <span class="module-number">01</span>
+        <span class="module-glyph glyph-holotest" aria-hidden="true"><i></i></span>
+        <span class="module-copy">
+          <strong>Padawan Identification</strong>
+          <small>Holographic recognition trial · 20 objects</small>
+        </span>
+        <span class="module-status"><i></i> Ready</span>
+        <span class="module-enter" aria-hidden="true">Enter →</span>
+      </a>
+
+      <a class="module-card module-card-active" href="#/cantina">
+        <span class="module-number">02</span>
+        <span class="module-glyph glyph-creature" aria-hidden="true"><i></i></span>
+        <span class="module-copy">
+          <strong>Cantina Search</strong>
+          <small>Visual identification trial · 1 hidden visitor</small>
+        </span>
+        <span class="module-status"><i></i> Ready</span>
+        <span class="module-enter" aria-hidden="true">Enter →</span>
+      </a>
+
+      <div class="module-card module-card-locked" aria-disabled="true">
+        <span class="module-number">03</span>
+        <span class="module-glyph glyph-saber" aria-hidden="true"><i></i></span>
+        <span class="module-copy">
+          <strong>Lightsaber Forms</strong>
+          <small>Reserved training module</small>
+        </span>
+        <span class="module-status">Archive slot</span>
+      </div>
+    </nav>
+
+    <footer class="launcher-footer">
+      <span><i class="status-light"></i> Archive online</span>
+      <a class="footer-link" href="#/contestant">Contestant pad →</a>
+      <span id="app-version"></span>
+    </footer>
+  </section>
+
+  <section class="onboarding" id="onboarding" hidden aria-labelledby="onboarding-title">
+    <div class="launcher-effects" aria-hidden="true"></div>
+    <header class="onboarding-header">
+      <div class="archive-mark" aria-hidden="true"><span></span><i></i><span></span></div>
+      <p class="eyebrow">Session onboarding</p>
+      <h1 id="onboarding-title">Set Up Contestants</h1>
+      <p class="intro">Contestants can type their name on a Contestant Pad to join automatically, or add them here.</p>
+    </header>
+
+    <div class="onboarding-panel">
+      <form class="roster-form" id="onboarding-form" autocomplete="off">
+        <label class="sr-only" for="onboarding-name">Contestant name</label>
+        <input id="onboarding-name" class="archive-input" type="text" maxlength="32" placeholder="Enter contestant name..." enterkeyhint="done" required>
+        <button type="submit" class="archive-btn archive-btn-primary">Add contestant</button>
+      </form>
+
+      <div class="roster-header">
+        <span>Active roster</span>
+        <span id="onboarding-count">0 joined</span>
+      </div>
+
+      <ul class="roster-list" id="onboarding-roster" aria-live="polite"></ul>
+      <p class="roster-empty" id="onboarding-empty">No contestants yet. Have players join on their Contestant Pad or add names above.</p>
+
+      <div class="onboarding-actions">
+        <button type="button" class="archive-btn archive-btn-primary archive-btn-lg" id="onboarding-continue" disabled>Enter Training Archive →</button>
+        <button type="button" class="archive-btn" id="onboarding-skip">Skip for now</button>
+      </div>
+    </div>
+
+    <footer class="launcher-footer">
+      <span><i class="status-light"></i> <span id="onboarding-sync-status">Ready for contestants</span></span>
+      <a class="footer-link" href="#/contestant">Contestant pad →</a>
+      <a class="footer-link" href="#/scoreboard">Scoreboard →</a>
+    </footer>
+  </section>
+
+  <section class="scoreboard" id="scoreboard" hidden aria-labelledby="scoreboard-title">
+    <header class="cantina-top">
+      <div class="cantina-identity">
+        <span class="cantina-sigil" aria-hidden="true"><i></i></span>
+        <div><small>Jedi training standings · 100 credits / match</small><strong id="scoreboard-title">Scoreboard</strong></div>
+      </div>
+      <div class="scoreboard-top-actions">
+        <a class="archive-link archive-link-gold" href="#/onboarding">Contestants</a>
+        <a class="archive-link archive-link-gold" href="#/" aria-label="Return to training archive">Archive</a>
+      </div>
+    </header>
+
+    <div class="scoreboard-body">
+      <div class="scoreboard-list" id="scoreboard-list" aria-live="polite"></div>
+      <div class="scoreboard-empty" id="scoreboard-empty" hidden>
+        <p>No contestants registered yet.</p>
+        <a class="archive-btn archive-btn-primary" href="#/onboarding">Set up contestants</a>
+      </div>
+    </div>
+
+    <footer class="scoreboard-footer">
+      <span class="scoreboard-note" id="scoreboard-sync-note">Auto-awards +100 credits on Padawan Identification reveals.</span>
+      <div class="scoreboard-footer-actions">
+        <button type="button" class="archive-btn" id="scoreboard-reset-credits">Reset credits</button>
+        <button type="button" class="archive-btn archive-btn-danger" id="scoreboard-clear-roster">New session</button>
+      </div>
+    </footer>
+  </section>
+
+  <section class="display is-prompt" id="display" hidden aria-label="Padawan holographic recognition test">
+    <div class="holo-stage" id="holo-stage">
+      <div class="selection-prompt" id="selection-prompt">
+        <span class="prompt-reticle" aria-hidden="true"><i></i></span>
+        <p class="prompt-title">Make your selection</p>
+        <p class="response-counter" id="response-counter" hidden aria-live="polite">Responses · 0</p>
+      </div>
+      <div class="holo-media" id="holo-media" hidden>
+        <img id="holo-still" class="holo-asset holo-still" alt="Holographic training object" decoding="async">
+        <video id="holo-video" class="holo-asset holo-video" muted loop playsinline webkit-playsinline preload="auto" aria-label="Rotating holographic training object" hidden></video>
+      </div>
+    </div>
+    <div class="screen-effects"></div>
+    <header class="top">
+      <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>PADAWAN TEST</span></div>
+      <div class="top-actions">
+        <a class="archive-link" href="#/" aria-label="Return to training archive">Archive</a>
+        <div class="signal"><span class="light"></span> Ready</div>
+      </div>
+    </header>
+    <div class="brackets"><i></i><i></i><i></i><i></i></div>
+    <div class="side left-side"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="side right-side"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="bottom">
+      <div class="progress"><div class="progress-label" id="progress">01 / 20</div><div class="segments" id="segments" aria-hidden="true"></div></div>
+      <button id="next" class="next" aria-label="Reveal object">TAP TO REVEAL</button>
+      <button id="reset" class="reset" aria-label="Reshuffle object sequence" title="Reshuffle">↻</button>
+    </div>
+    <div class="flash" id="flash"></div>
+  </section>
+
+  <section class="contestant-pad" id="contestant-pad" hidden aria-label="Contestant response pad">
+    <div class="screen-effects"></div>
+    <header class="top">
+      <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>PADAWAN INPUT</span></div>
+      <div class="top-actions">
+        <div class="contestant-badge" id="contestant-badge" hidden>
+          <span id="contestant-badge-name"></span>
+          <strong id="contestant-badge-credits">0 CR</strong>
+          <button type="button" class="contestant-switch" id="contestant-switch" aria-label="Change contestant name">Edit</button>
+        </div>
+        <a class="archive-link" href="#/" aria-label="Return to training archive">Archive</a>
+        <div class="signal"><span class="light" id="contestant-light"></span> <span id="contestant-link-status">Linked</span></div>
+      </div>
+    </header>
+    <div class="contestant-stage">
+      <form class="contestant-join" id="contestant-join" autocomplete="off">
+        <span class="prompt-reticle" aria-hidden="true"><i></i></span>
+        <p class="contestant-heading">Identify Yourself</p>
+        <p class="contestant-sub">Type your name to join the contestant roster.</p>
+        <div class="contestant-join-row">
+          <label class="sr-only" for="contestant-name-input">Your name</label>
+          <input id="contestant-name-input" class="pad-input" type="text" maxlength="32" placeholder="Enter your name..." enterkeyhint="go" required>
+          <button type="submit" class="pad-join-btn">Join</button>
+        </div>
+        <p class="contestant-join-error" id="contestant-join-error" role="alert" hidden></p>
+      </form>
+      <div class="contestant-choices" id="contestant-choices" hidden>
+        <p class="contestant-heading">Make your selection</p>
+        <div class="choice-grid" role="group" aria-label="Object categories">
+          <button type="button" class="choice-btn" data-choice="Speeder">Speeder</button>
+          <button type="button" class="choice-btn" data-choice="Stormtrooper">Stormtrooper</button>
+          <button type="button" class="choice-btn" data-choice="Saber">Saber</button>
+          <button type="button" class="choice-btn" data-choice="Starfighter">Starfighter</button>
+        </div>
+      </div>
+      <div class="contestant-wait" id="contestant-wait" hidden>
+        <span class="prompt-reticle" aria-hidden="true"><i></i></span>
+        <p class="wait-title" id="contestant-wait-title">Wait</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cantina-module" id="cantina-module" hidden aria-labelledby="cantina-title">
+    <header class="cantina-top">
+      <div class="cantina-identity">
+        <span class="cantina-sigil" aria-hidden="true"><i></i></span>
+        <div><small>Visual identification trial</small><strong id="cantina-title">Cantina Search</strong></div>
+      </div>
+      <a class="archive-link archive-link-gold" href="#/" aria-label="Return to training archive">Archive</a>
+    </header>
+
+    <div class="cantina-briefing" id="cantina-briefing">
+      <figure class="subject-card">
+        <img src="./media/cantina/veyruun-portrait.png" alt="Portrait of the Veyruun visitor to identify: sea-green skin, three dark crown horns, amber eyes, glowing turquoise cheek spots, fin-like ears, and a rust-red collar.">
+        <figcaption><span>Archive subject 7A</span><i>Memorize visual signature</i></figcaption>
+      </figure>
+      <div class="briefing-copy">
+        <p class="eyebrow">Mission briefing</p>
+        <h2>Remember this face.</h2>
+        <p>Your subject is somewhere inside a crowded spaceport cantina. Study the portrait, then locate the exact same visitor in the scene.</p>
+        <ul aria-label="Key identifying traits">
+          <li>Three swept-back crown horns</li>
+          <li>Amber eyes and luminous cheek markings</li>
+          <li>Notched ear-fin and rust-red collar</li>
+        </ul>
+        <button class="cantina-primary" id="begin-search">Begin search</button>
+      </div>
+    </div>
+
+    <div class="cantina-search" id="cantina-search" hidden>
+      <div class="search-instructions">
+        <div><p class="eyebrow">Live scene</p><h2>Find the visitor.</h2></div>
+        <p>Tap the matching creature in the cantina. Pinch to zoom if needed.</p>
+        <span class="attempt-count" id="attempt-count">Attempts · 0</span>
+      </div>
+      <button class="cantina-scene" id="cantina-scene" aria-describedby="cantina-feedback">
+        <img src="./media/cantina/cantina-search.png" alt="A crowded cinematic spaceport cantina filled with many different alien travelers.">
+        <span class="target-ring" aria-hidden="true"></span>
+      </button>
+      <div class="search-controls">
+        <p id="cantina-feedback" role="status">Select the visitor you memorized.</p>
+        <div>
+          <button class="cantina-secondary" id="view-subject">View portrait</button>
+          <button class="cantina-secondary" id="reveal-subject">Reveal target</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="./catalog.js"></script>
+<script src="./app.js"></script>
+</body></html>
