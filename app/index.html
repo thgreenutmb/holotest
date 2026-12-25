@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jedi Holotest">
 <meta name="description" content="A portable Jedi training archive with holographic learning modules.">
-<title>Jedi Training Archive</title>
+<title>Evaluation Suite</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" href="./icon-192.png">
@@ -25,14 +25,14 @@
     <header class="launcher-header">
       <div class="archive-mark" aria-hidden="true"><span></span><i></i><span></span></div>
       <p class="eyebrow">Jedi training network</p>
-      <h1 id="archive-title">Training Archive</h1>
+      <h1 id="archive-title">Evaluation Suite</h1>
       <p class="intro">Select a training module to begin.</p>
       <div class="launcher-actions">
         <a class="launcher-action-link launcher-action-primary" href="#/scoreboard" id="launcher-scoreboard-link">
           <span>Scoreboard</span>
-          <span class="action-badge" id="launcher-contestant-count">0 contestants</span>
+          <span class="action-badge" id="launcher-contestant-count">0 students</span>
         </a>
-        <a class="launcher-action-link" href="#/onboarding">Manage contestants</a>
+        <a class="launcher-action-link" href="#/onboarding">Enroll students</a>
       </div>
     </header>
 
@@ -59,15 +59,16 @@
         <span class="module-enter" aria-hidden="true">Enter →</span>
       </a>
 
-      <div class="module-card module-card-locked" aria-disabled="true">
+      <a class="module-card module-card-active" href="#/trivia">
         <span class="module-number">03</span>
-        <span class="module-glyph glyph-saber" aria-hidden="true"><i></i></span>
+        <span class="module-glyph glyph-trivia" aria-hidden="true"><i></i></span>
         <span class="module-copy">
-          <strong>Lightsaber Forms</strong>
-          <small>Reserved training module</small>
+          <strong>Trivia Contest</strong>
+          <small>Multiple-choice knowledge trial · 20 questions</small>
         </span>
-        <span class="module-status">Archive slot</span>
-      </div>
+        <span class="module-status"><i></i> Ready</span>
+        <span class="module-enter" aria-hidden="true">Enter →</span>
+      </a>
     </nav>
 
     <footer class="launcher-footer">
@@ -82,34 +83,42 @@
     <header class="onboarding-header">
       <div class="archive-mark" aria-hidden="true"><span></span><i></i><span></span></div>
       <p class="eyebrow">Session onboarding</p>
-      <h1 id="onboarding-title">Set Up Contestants</h1>
-      <p class="intro">Contestants can type their name on a Contestant Pad to join automatically, or add them here.</p>
+      <h1 id="onboarding-title">Enroll Students</h1>
+      <p class="intro">Students can scan the QR code to join from their phone or iPad, or you can add them here.</p>
     </header>
 
-    <div class="onboarding-panel">
-      <form class="roster-form" id="onboarding-form" autocomplete="off">
-        <label class="sr-only" for="onboarding-name">Contestant name</label>
-        <input id="onboarding-name" class="archive-input" type="text" maxlength="32" placeholder="Enter contestant name..." enterkeyhint="done" required>
-        <button type="submit" class="archive-btn archive-btn-primary">Add contestant</button>
-      </form>
+    <div class="onboarding-grid">
+      <div class="onboarding-panel">
+        <form class="roster-form" id="onboarding-form" autocomplete="off">
+          <label class="sr-only" for="onboarding-name">Student name</label>
+          <input id="onboarding-name" class="archive-input" type="text" maxlength="32" placeholder="Enter student name..." enterkeyhint="done" required>
+          <button type="submit" class="archive-btn archive-btn-primary">Add student</button>
+        </form>
 
-      <div class="roster-header">
-        <span>Active roster</span>
-        <span id="onboarding-count">0 joined</span>
+        <div class="roster-header">
+          <span>Enrolled students</span>
+          <span id="onboarding-count">0 enrolled</span>
+        </div>
+
+        <ul class="roster-list" id="onboarding-roster" aria-live="polite"></ul>
+        <p class="roster-empty" id="onboarding-empty">No students yet. Have students scan the QR code or add names above.</p>
+
+        <div class="onboarding-actions">
+          <button type="button" class="archive-btn archive-btn-primary archive-btn-lg" id="onboarding-continue" disabled>Enter Evaluation Suite →</button>
+          <button type="button" class="archive-btn" id="onboarding-skip">Skip for now</button>
+        </div>
       </div>
 
-      <ul class="roster-list" id="onboarding-roster" aria-live="polite"></ul>
-      <p class="roster-empty" id="onboarding-empty">No contestants yet. Have players join on their Contestant Pad or add names above.</p>
-
-      <div class="onboarding-actions">
-        <button type="button" class="archive-btn archive-btn-primary archive-btn-lg" id="onboarding-continue" disabled>Enter Training Archive →</button>
-        <button type="button" class="archive-btn" id="onboarding-skip">Skip for now</button>
-      </div>
+      <aside class="onboarding-qr-card" aria-label="Student join QR code">
+        <p class="eyebrow">Student pad</p>
+        <canvas id="onboarding-qr" class="qr-canvas" width="220" height="220" aria-label="QR code for student pad"></canvas>
+        <p class="qr-url" id="onboarding-qr-url"></p>
+      </aside>
     </div>
 
     <footer class="launcher-footer">
-      <span><i class="status-light"></i> <span id="onboarding-sync-status">Ready for contestants</span></span>
-      <a class="footer-link" href="#/contestant">Contestant pad →</a>
+      <span><i class="status-light"></i> <span id="onboarding-sync-status">Ready for students</span></span>
+      <a class="footer-link" href="#/contestant">Student pad →</a>
       <a class="footer-link" href="#/scoreboard">Scoreboard →</a>
     </footer>
   </section>
@@ -121,21 +130,21 @@
         <div><small>Jedi training standings · 100 credits / match</small><strong id="scoreboard-title">Scoreboard</strong></div>
       </div>
       <div class="scoreboard-top-actions">
-        <a class="archive-link archive-link-gold" href="#/onboarding">Contestants</a>
-        <a class="archive-link archive-link-gold" href="#/" aria-label="Return to training archive">Archive</a>
+        <a class="archive-link archive-link-gold" href="#/onboarding">Enroll students</a>
+        <a class="archive-link archive-link-gold" href="#/" aria-label="Return to evaluation suite">Suite</a>
       </div>
     </header>
 
     <div class="scoreboard-body">
       <div class="scoreboard-list" id="scoreboard-list" aria-live="polite"></div>
       <div class="scoreboard-empty" id="scoreboard-empty" hidden>
-        <p>No contestants registered yet.</p>
-        <a class="archive-btn archive-btn-primary" href="#/onboarding">Set up contestants</a>
+        <p>No students enrolled yet.</p>
+        <a class="archive-btn archive-btn-primary" href="#/onboarding">Enroll students</a>
       </div>
     </div>
 
     <footer class="scoreboard-footer">
-      <span class="scoreboard-note" id="scoreboard-sync-note">Auto-awards +100 credits on Padawan Identification reveals.</span>
+      <span class="scoreboard-note" id="scoreboard-sync-note">Auto-awards +100 credits on Padawan Identification and Trivia Contest reveals.</span>
       <div class="scoreboard-footer-actions">
         <button type="button" class="archive-btn" id="scoreboard-reset-credits">Reset credits</button>
         <button type="button" class="archive-btn archive-btn-danger" id="scoreboard-clear-roster">New session</button>
@@ -174,6 +183,38 @@
     <div class="flash" id="flash"></div>
   </section>
 
+  <section class="display trivia-display is-prompt" id="trivia-display" hidden aria-label="Trivia contest">
+    <div class="holo-stage trivia-stage">
+      <div class="trivia-card">
+        <p class="trivia-eyebrow" id="trivia-eyebrow">Question 01</p>
+        <h2 class="trivia-question" id="trivia-question"></h2>
+        <p class="response-counter" id="trivia-response-counter" hidden aria-live="polite">Responses · 0</p>
+        <div class="trivia-answer-reveal" id="trivia-answer-reveal" hidden>
+          <span class="trivia-answer-label">Correct answer</span>
+          <p class="trivia-answer-text" id="trivia-answer-text"></p>
+        </div>
+      </div>
+    </div>
+    <div class="screen-effects"></div>
+    <header class="top">
+      <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>TRIVIA CONTEST</span></div>
+      <div class="top-actions">
+        <a class="archive-link" href="#/scoreboard" aria-label="Open scoreboard">Scoreboard</a>
+        <a class="archive-link" href="#/" aria-label="Return to training archive">Archive</a>
+        <div class="signal"><span class="light"></span> Ready</div>
+      </div>
+    </header>
+    <div class="brackets"><i></i><i></i><i></i><i></i></div>
+    <div class="side left-side"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="side right-side"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="bottom">
+      <div class="progress"><div class="progress-label" id="trivia-progress">01 / 20</div><div class="segments" id="trivia-segments" aria-hidden="true"></div></div>
+      <button id="trivia-next" class="next" aria-label="Reveal answer">TAP TO REVEAL</button>
+      <button id="trivia-reset" class="reset" aria-label="Reshuffle trivia questions" title="Reshuffle">↻</button>
+    </div>
+    <div class="flash" id="trivia-flash"></div>
+  </section>
+
   <section class="contestant-pad" id="contestant-pad" hidden aria-label="Contestant response pad">
     <div class="screen-effects"></div>
     <header class="top">
@@ -201,8 +242,8 @@
         <p class="contestant-join-error" id="contestant-join-error" role="alert" hidden></p>
       </form>
       <div class="contestant-choices" id="contestant-choices" hidden>
-        <p class="contestant-heading">Make your selection</p>
-        <div class="choice-grid" role="group" aria-label="Object categories">
+        <p class="contestant-heading" id="contestant-heading">Make your selection</p>
+        <div class="choice-grid" id="choice-grid" role="group" aria-label="Response choices">
           <button type="button" class="choice-btn" data-choice="Speeder">Speeder</button>
           <button type="button" class="choice-btn" data-choice="Stormtrooper">Stormtrooper</button>
           <button type="button" class="choice-btn" data-choice="Saber">Saber</button>
@@ -264,5 +305,6 @@
   </section>
 </main>
 <script src="./catalog.js"></script>
+<script src="./trivia.js"></script>
 <script src="./app.js"></script>
 </body></html>

@@ -1,12 +1,13 @@
 "use strict";
 importScripts("./catalog.js");
 
-const CACHE = "holotest-v8";
+const CACHE = "holotest-v10";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./catalog.js",
+  "./trivia.js",
   "./app.js",
   "./manifest.webmanifest",
   "./icon-192.png",
