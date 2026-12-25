@@ -1,0 +1,38 @@
+{
+  "players": {
+    "jake": {
+      "current": "jake-02-aquatic-pilot.png",
+      "choices": [
+        { "file": "jake-01-rust-pilot.png", "label": "Rust Pilot" },
+        { "file": "jake-02-aquatic-pilot.png", "label": "Aquatic Pilot" }
+      ]
+    },
+    "lauren": {
+      "current": "lauren-01-blue-headtail.png",
+      "choices": [
+        { "file": "lauren-01-blue-headtail.png", "label": "Blue Head-Tail Scout" }
+      ]
+    },
+    "tim": {
+      "current": "tim-02-yoda-species.png",
+      "choices": [
+        { "file": "tim-01-violet-navigator.png", "label": "Violet Navigator" },
+        { "file": "tim-02-yoda-species.png", "label": "Yoda-Species Navigator" }
+      ]
+    },
+    "gaylynn": {
+      "current": "gaylynn-01-golden-scholar.png",
+      "choices": [
+        { "file": "gaylynn-01-golden-scholar.png", "label": "Golden Scholar" }
+      ]
+    },
+    "hazel": {
+      "current": "hazel-03-balanced.png",
+      "choices": [
+        { "file": "hazel-01-violet-scout.png", "label": "Violet Scout" },
+        { "file": "hazel-02-crystal-crown.png", "label": "Crystal Crown" },
+        { "file": "hazel-03-balanced.png", "label": "Balanced Alien" }
+      ]
+    }
+  }
+}

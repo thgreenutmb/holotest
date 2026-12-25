@@ -1,7 +1,7 @@
 "use strict";
 importScripts("./catalog.js");
 
-const CACHE = "holotest-v10";
+const CACHE = "holotest-v14";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -14,6 +14,8 @@ const CORE_ASSETS = [
   "./icon-512.png",
   "./media/cantina/veyruun-portrait.png",
   "./media/cantina/cantina-search.png",
+  "./media/cantina/cantina-balcony.png",
+  "./media/cantina/cantina-alcove.png",
   ...self.HOLO_CATALOG.ids.map(id => "./media/stills/" + id + ".png")
 ];
 const VIDEO_ASSETS = self.HOLO_CATALOG.videos.map(id => "./media/videos/" + id + ".mp4");

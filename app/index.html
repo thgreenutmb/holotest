@@ -63,8 +63,30 @@
         <span class="module-number">03</span>
         <span class="module-glyph glyph-trivia" aria-hidden="true"><i></i></span>
         <span class="module-copy">
-          <strong>Trivia Contest</strong>
-          <small>Multiple-choice knowledge trial · 20 questions</small>
+          <strong>Test of Knowledge</strong>
+          <small>4 difficulty tiers · wagering · 40 questions</small>
+        </span>
+        <span class="module-status"><i></i> Ready</span>
+        <span class="module-enter" aria-hidden="true">Enter →</span>
+      </a>
+
+      <a class="module-card module-card-active" href="#/serenity">
+        <span class="module-number">04</span>
+        <span class="module-glyph glyph-serenity" aria-hidden="true"><i></i></span>
+        <span class="module-copy">
+          <strong>Test of Serenity</strong>
+          <small>7 rounds · steadiness &amp; focus · 10s–60s</small>
+        </span>
+        <span class="module-status"><i></i> Ready</span>
+        <span class="module-enter" aria-hidden="true">Enter →</span>
+      </a>
+
+      <a class="module-card module-card-active" href="#/emotion">
+        <span class="module-number">05</span>
+        <span class="module-glyph glyph-emotion" aria-hidden="true"><i></i></span>
+        <span class="module-copy">
+          <strong>Test of Emotion</strong>
+          <small>60s trial · focus vs. retaliation</small>
         </span>
         <span class="module-status"><i></i> Ready</span>
         <span class="module-enter" aria-hidden="true">Enter →</span>
@@ -94,6 +116,11 @@
           <input id="onboarding-name" class="archive-input" type="text" maxlength="32" placeholder="Enter student name..." enterkeyhint="done" required>
           <button type="submit" class="archive-btn archive-btn-primary">Add student</button>
         </form>
+
+        <div class="avatar-picker-wrap">
+          <span class="avatar-picker-label">Choose avatar</span>
+          <div class="avatar-strip" id="onboarding-avatar-strip" role="radiogroup" aria-label="Choose student avatar"></div>
+        </div>
 
         <div class="roster-header">
           <span>Enrolled students</span>
@@ -144,7 +171,7 @@
     </div>
 
     <footer class="scoreboard-footer">
-      <span class="scoreboard-note" id="scoreboard-sync-note">Auto-awards +100 credits on Padawan Identification and Trivia Contest reveals.</span>
+      <span class="scoreboard-note" id="scoreboard-sync-note">Auto-awards +100 credits on Padawan Identification and Test of Knowledge reveals.</span>
       <div class="scoreboard-footer-actions">
         <button type="button" class="archive-btn" id="scoreboard-reset-credits">Reset credits</button>
         <button type="button" class="archive-btn archive-btn-danger" id="scoreboard-clear-roster">New session</button>
@@ -183,10 +210,20 @@
     <div class="flash" id="flash"></div>
   </section>
 
-  <section class="display trivia-display is-prompt" id="trivia-display" hidden aria-label="Trivia contest">
+  <section class="display trivia-display is-prompt" id="trivia-display" hidden aria-label="Test of Knowledge">
     <div class="holo-stage trivia-stage">
-      <div class="trivia-card">
-        <p class="trivia-eyebrow" id="trivia-eyebrow">Question 01</p>
+      <div class="selection-prompt trivia-wager-prompt" id="trivia-wager-prompt" hidden>
+        <span class="prompt-reticle" aria-hidden="true"><i></i></span>
+        <p class="trivia-eyebrow" id="trivia-wager-eyebrow">Question 01 · Pre-Round</p>
+        <p class="prompt-title">Place Your Bets</p>
+        <p class="trivia-wager-sub">Review the scoreboard on your pad and lock in any additional credit bet.</p>
+        <p class="response-counter" id="trivia-wager-counter" hidden aria-live="polite">Ready · 0</p>
+      </div>
+      <div class="trivia-card" id="trivia-card">
+        <div class="trivia-meta-row">
+          <p class="trivia-eyebrow" id="trivia-eyebrow">Question 01</p>
+          <span class="trivia-difficulty" id="trivia-difficulty" hidden>Easy</span>
+        </div>
         <h2 class="trivia-question" id="trivia-question"></h2>
         <p class="response-counter" id="trivia-response-counter" hidden aria-live="polite">Responses · 0</p>
         <div class="trivia-answer-reveal" id="trivia-answer-reveal" hidden>
@@ -197,7 +234,7 @@
     </div>
     <div class="screen-effects"></div>
     <header class="top">
-      <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>TRIVIA CONTEST</span></div>
+      <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>TEST OF KNOWLEDGE</span></div>
       <div class="top-actions">
         <a class="archive-link" href="#/scoreboard" aria-label="Open scoreboard">Scoreboard</a>
         <a class="archive-link" href="#/" aria-label="Return to training archive">Archive</a>
@@ -210,7 +247,7 @@
     <div class="bottom">
       <div class="progress"><div class="progress-label" id="trivia-progress">01 / 20</div><div class="segments" id="trivia-segments" aria-hidden="true"></div></div>
       <button id="trivia-next" class="next" aria-label="Reveal answer">TAP TO REVEAL</button>
-      <button id="trivia-reset" class="reset" aria-label="Reshuffle trivia questions" title="Reshuffle">↻</button>
+      <button id="trivia-reset" class="reset" aria-label="Reshuffle questions" title="Reshuffle">↻</button>
     </div>
     <div class="flash" id="trivia-flash"></div>
   </section>
@@ -221,9 +258,10 @@
       <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>PADAWAN INPUT</span></div>
       <div class="top-actions">
         <div class="contestant-badge" id="contestant-badge" hidden>
+          <img id="contestant-badge-avatar" class="badge-avatar" alt="" hidden>
           <span id="contestant-badge-name"></span>
           <strong id="contestant-badge-credits">0 CR</strong>
-          <button type="button" class="contestant-switch" id="contestant-switch" aria-label="Change contestant name">Edit</button>
+          <button type="button" class="contestant-switch" id="contestant-switch" aria-label="Change student name">Edit</button>
         </div>
         <a class="archive-link" href="#/" aria-label="Return to training archive">Archive</a>
         <div class="signal"><span class="light" id="contestant-light"></span> <span id="contestant-link-status">Linked</span></div>
@@ -233,7 +271,8 @@
       <form class="contestant-join" id="contestant-join" autocomplete="off">
         <span class="prompt-reticle" aria-hidden="true"><i></i></span>
         <p class="contestant-heading">Identify Yourself</p>
-        <p class="contestant-sub">Type your name to join the contestant roster.</p>
+        <p class="contestant-sub">Pick an avatar and type your name to join.</p>
+        <div class="avatar-strip avatar-strip-pad" id="pad-avatar-strip" role="radiogroup" aria-label="Choose your avatar"></div>
         <div class="contestant-join-row">
           <label class="sr-only" for="contestant-name-input">Your name</label>
           <input id="contestant-name-input" class="pad-input" type="text" maxlength="32" placeholder="Enter your name..." enterkeyhint="go" required>
@@ -241,8 +280,38 @@
         </div>
         <p class="contestant-join-error" id="contestant-join-error" role="alert" hidden></p>
       </form>
+      <div class="contestant-wager" id="contestant-wager" hidden>
+        <div class="pad-scoreboard-card" aria-label="Current standings">
+          <div class="pad-card-header">
+            <span>Scoreboard</span>
+            <span id="pad-scoreboard-count">0 students</span>
+          </div>
+          <ul class="pad-scoreboard-list" id="pad-scoreboard-list" aria-live="polite"></ul>
+        </div>
+        <div class="pad-wager-card" aria-label="Place additional bet">
+          <p class="pad-wager-eyebrow">Additional bet</p>
+          <div class="pad-wager-readout">
+            <strong id="wager-amount-display">0 CR</strong>
+            <span id="wager-available">Available: 0 CR</span>
+          </div>
+          <p class="pad-wager-rules">Correct: +100 + bet · Wrong: −bet only</p>
+          <div class="wager-chips" id="wager-chips" role="group" aria-label="Quick bet amounts">
+            <button type="button" class="wager-chip" data-wager="0">0</button>
+            <button type="button" class="wager-chip" data-wager="50">+50</button>
+            <button type="button" class="wager-chip" data-wager="100">+100</button>
+            <button type="button" class="wager-chip" data-wager="200">+200</button>
+            <button type="button" class="wager-chip" data-wager="all">All-in</button>
+          </div>
+          <div class="wager-stepper">
+            <button type="button" class="wager-step-btn" id="wager-minus" aria-label="Decrease bet by 50">−50</button>
+            <button type="button" class="wager-step-btn" id="wager-plus" aria-label="Increase bet by 50">+50</button>
+          </div>
+          <button type="button" class="wager-submit-btn" id="wager-submit-btn">Lock In Bet (0 CR)</button>
+        </div>
+      </div>
       <div class="contestant-choices" id="contestant-choices" hidden>
         <p class="contestant-heading" id="contestant-heading">Make your selection</p>
+        <p class="contestant-bet-pill" id="contestant-bet-pill" hidden></p>
         <div class="choice-grid" id="choice-grid" role="group" aria-label="Response choices">
           <button type="button" class="choice-btn" data-choice="Speeder">Speeder</button>
           <button type="button" class="choice-btn" data-choice="Stormtrooper">Stormtrooper</button>
@@ -253,8 +322,97 @@
       <div class="contestant-wait" id="contestant-wait" hidden>
         <span class="prompt-reticle" aria-hidden="true"><i></i></span>
         <p class="wait-title" id="contestant-wait-title">Wait</p>
+        <p class="wait-sub" id="contestant-wait-sub" hidden></p>
+      </div>
+      <div class="contestant-serenity" id="contestant-serenity" hidden>
+        <canvas id="serenity-pad-canvas" class="serenity-pad-canvas" aria-label="Serenity trial surface"></canvas>
+        <div class="serenity-pad-hud" id="serenity-pad-hud">
+          <p class="serenity-pad-round" id="serenity-pad-round">Round 1 of 7 · Eyes Closed</p>
+          <p class="serenity-pad-target" id="serenity-pad-target">Target: 10 seconds</p>
+          <p class="serenity-pad-hint" id="serenity-pad-hint">Close your eyes. Press and hold the center, then release at 10s.</p>
+        </div>
+        <button type="button" class="serenity-hold-btn" id="serenity-hold-btn" aria-label="Hold to attune">
+          <span class="serenity-hold-ring"></span>
+          <span class="serenity-hold-label" id="serenity-hold-label">HOLD</span>
+        </button>
+      </div>
+
+      <div class="contestant-emotion" id="contestant-emotion" hidden>
+        <div class="emotion-pad-header">
+          <div class="emotion-pad-stat">
+            <span>Trial Points</span>
+            <strong id="emotion-pad-points">0</strong>
+          </div>
+          <div class="emotion-pad-stat">
+            <span>Strikes Dealt</span>
+            <strong id="emotion-pad-strikes">0</strong>
+          </div>
+          <div class="emotion-pad-stat">
+            <span>Hits Taken</span>
+            <strong id="emotion-pad-hits">0</strong>
+          </div>
+        </div>
+        <div class="emotion-hit-alert" id="emotion-hit-alert" hidden></div>
+        <button type="button" class="emotion-earn-btn" id="emotion-earn-btn">
+          <span class="emotion-earn-label">Channel Focus (+10)</span>
+          <span class="emotion-earn-sub" id="emotion-earn-sub">Tap 5× to earn · 0 / 5</span>
+          <span class="emotion-earn-bar"><i id="emotion-earn-fill"></i></span>
+        </button>
+        <div class="emotion-targets-wrap">
+          <p class="emotion-targets-title">Disrupt Opponent (-10 pts · no gain to you)</p>
+          <div class="emotion-targets-grid" id="emotion-targets-grid"></div>
+        </div>
       </div>
     </div>
+  </section>
+
+  <section class="display serenity-display is-prompt" id="serenity-display" hidden aria-label="Test of Serenity">
+    <div class="holo-stage serenity-stage">
+      <div class="selection-prompt serenity-prompt" id="serenity-prompt">
+        <span class="prompt-reticle" aria-hidden="true"><i></i></span>
+        <p class="trivia-eyebrow" id="serenity-round-eyebrow">Round 1 of 7 · Eyes Closed</p>
+        <p class="prompt-title" id="serenity-target-title">10 Seconds</p>
+        <p class="trivia-wager-sub" id="serenity-round-sub">Students close their eyes, press &amp; hold on their pad, and release at 10s.</p>
+        <p class="response-counter" id="serenity-response-counter" hidden aria-live="polite">Completed · 0</p>
+      </div>
+      <div class="serenity-graph-panel" id="serenity-graph-panel" hidden>
+        <div class="serenity-panel-header">
+          <div>
+            <p class="trivia-eyebrow" id="serenity-graph-eyebrow">Round 1 Results</p>
+            <h2 class="serenity-panel-title">Time Accuracy &amp; <span id="serenity-metric-name">Steadiness</span></h2>
+          </div>
+          <div class="serenity-legend">
+            <span><i class="legend-dot legend-time"></i> Time Accuracy</span>
+            <span><i class="legend-dot legend-steady"></i> <span id="serenity-legend-metric">Steadiness</span></span>
+          </div>
+        </div>
+        <canvas id="serenity-graph-canvas" class="serenity-graph-canvas" width="900" height="360" aria-label="Round performance graph"></canvas>
+        <ul class="serenity-podium" id="serenity-podium"></ul>
+      </div>
+      <div class="serenity-scoreboard-panel" id="serenity-scoreboard-panel" hidden>
+        <p class="trivia-eyebrow">Standings after Round <span id="serenity-sb-round">1</span></p>
+        <h2 class="serenity-panel-title">Current Scoreboard</h2>
+        <div class="scoreboard-list serenity-sb-list" id="serenity-sb-list"></div>
+      </div>
+    </div>
+    <div class="screen-effects"></div>
+    <header class="top">
+      <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>TEST OF SERENITY</span></div>
+      <div class="top-actions">
+        <a class="archive-link" href="#/scoreboard" aria-label="Open scoreboard">Scoreboard</a>
+        <a class="archive-link" href="#/" aria-label="Return to training archive">Archive</a>
+        <div class="signal"><span class="light"></span> Ready</div>
+      </div>
+    </header>
+    <div class="brackets"><i></i><i></i><i></i><i></i></div>
+    <div class="side left-side"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="side right-side"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="bottom">
+      <div class="progress"><div class="progress-label" id="serenity-progress">01 / 07</div><div class="segments" id="serenity-segments" aria-hidden="true"></div></div>
+      <button id="serenity-next" class="next" aria-label="Show round graph">SHOW RESULTS</button>
+      <button id="serenity-reset" class="reset" aria-label="Restart Test of Serenity" title="Restart">↻</button>
+    </div>
+    <div class="flash" id="serenity-flash"></div>
   </section>
 
   <section class="cantina-module" id="cantina-module" hidden aria-labelledby="cantina-title">
@@ -273,7 +431,7 @@
       </figure>
       <div class="briefing-copy">
         <p class="eyebrow">Mission briefing</p>
-        <h2>Remember this face.</h2>
+        <h2>Subject at large.</h2>
         <p>Your subject is somewhere inside a crowded spaceport cantina. Study the portrait, then locate the exact same visitor in the scene.</p>
         <ul aria-label="Key identifying traits">
           <li>Three swept-back crown horns</li>
@@ -303,6 +461,53 @@
       </div>
     </div>
   </section>
+  <section class="display emotion-display is-prompt" id="emotion-display" hidden aria-label="Test of Emotion">
+    <div class="holo-stage emotion-stage">
+      <div class="selection-prompt" id="emotion-prompt">
+        <p class="trivia-eyebrow" id="emotion-round-eyebrow">Trial 01 · Emotional Restraint</p>
+        <span class="selection-title">Test of Emotion</span>
+        <p class="trivia-wager-sub">Channel focus to build points—or yield to retaliation.</p>
+        <p class="response-counter" id="emotion-ready-counter">Tap anywhere to begin 60s trial</p>
+      </div>
+
+      <div class="emotion-trial-panel" id="emotion-trial-panel" hidden>
+        <div class="emotion-trial-header">
+          <div>
+            <p class="trivia-eyebrow" id="emotion-trial-eyebrow">Trial 01 · Active</p>
+            <h2 class="serenity-panel-title">Force Telemetry</h2>
+          </div>
+          <div class="emotion-countdown" id="emotion-countdown">60s</div>
+        </div>
+        <div class="emotion-live-list" id="emotion-live-list" aria-live="polite"></div>
+        <div class="emotion-feed" id="emotion-feed" aria-live="polite"></div>
+      </div>
+
+      <div class="emotion-reveal-panel" id="emotion-reveal-panel" hidden>
+        <div class="emotion-trial-header">
+          <div>
+            <p class="trivia-eyebrow" id="emotion-reveal-eyebrow">Trial 01 · Complete</p>
+            <h2 class="serenity-panel-title">Emotional Profile</h2>
+          </div>
+          <span class="emotion-award-note">+100 / +50 credits awarded</span>
+        </div>
+        <div class="emotion-reveal-list" id="emotion-reveal-list"></div>
+      </div>
+    </div>
+
+    <div class="hud">
+      <div class="hud-top">
+        <a class="archive-link" href="#/" aria-label="Back to Training Archive">← Archive</a>
+        <a class="archive-link" href="#/scoreboard" aria-label="Open scoreboard">Scoreboard</a>
+        <span class="title">Test of Emotion</span>
+        <button type="button" id="emotion-reset" class="reset-btn" aria-label="Reset trial" title="Reset trial (R)">↻</button>
+      </div>
+      <div class="hud-bottom">
+        <span class="hint" id="emotion-hint">Tap anywhere to begin</span>
+        <div class="progress"><div class="progress-label" id="emotion-progress">Trial 01</div></div>
+      </div>
+    </div>
+  </section>
+
 </main>
 <script src="./catalog.js"></script>
 <script src="./trivia.js"></script>
