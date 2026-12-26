@@ -1011,11 +1011,7 @@ function renderContestant() {
     contestantJoinForm.hidden = showTitle;
     const isBriefing =
     syncAvailable &&
-    serverState.phase === "idle" &&
-    (serverState.mode === "cantina" ||
-      serverState.mode === "trivia" ||
-      serverState.mode === "serenity" ||
-      serverState.mode === "emotion");
+    serverState.phase === "idle";
 
   if (isBriefing) {
     contestantWager.hidden = true;
@@ -1035,10 +1031,14 @@ function renderContestant() {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Force Precision";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
+    } else if (serverState.mode === "emotion") {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Emotion Recognition";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Evaluation Suite";
+      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
     }
     return;
   }
@@ -1052,11 +1052,7 @@ function renderContestant() {
   if (serverState.mode === "emotion") {
     const isBriefing =
     syncAvailable &&
-    serverState.phase === "idle" &&
-    (serverState.mode === "cantina" ||
-      serverState.mode === "trivia" ||
-      serverState.mode === "serenity" ||
-      serverState.mode === "emotion");
+    serverState.phase === "idle";
 
   if (isBriefing) {
     contestantWager.hidden = true;
@@ -1076,10 +1072,14 @@ function renderContestant() {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Force Precision";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
+    } else if (serverState.mode === "emotion") {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Emotion Recognition";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Evaluation Suite";
+      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
     }
     return;
   }
@@ -1110,11 +1110,7 @@ function renderContestant() {
     if (contestantEmotion) contestantEmotion.hidden = true;
     const isBriefing =
     syncAvailable &&
-    serverState.phase === "idle" &&
-    (serverState.mode === "cantina" ||
-      serverState.mode === "trivia" ||
-      serverState.mode === "serenity" ||
-      serverState.mode === "emotion");
+    serverState.phase === "idle";
 
   if (isBriefing) {
     contestantWager.hidden = true;
@@ -1134,10 +1130,14 @@ function renderContestant() {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Force Precision";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
+    } else if (serverState.mode === "emotion") {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Emotion Recognition";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Evaluation Suite";
+      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
     }
     return;
   }
@@ -1161,11 +1161,7 @@ function renderContestant() {
   if (serverState.mode === "emotion") {
     const isBriefing =
     syncAvailable &&
-    serverState.phase === "idle" &&
-    (serverState.mode === "cantina" ||
-      serverState.mode === "trivia" ||
-      serverState.mode === "serenity" ||
-      serverState.mode === "emotion");
+    serverState.phase === "idle";
 
   if (isBriefing) {
     contestantWager.hidden = true;
@@ -1185,10 +1181,14 @@ function renderContestant() {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Force Precision";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
+    } else if (serverState.mode === "emotion") {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Emotion Recognition";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Evaluation Suite";
+      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
     }
     return;
   }
@@ -1225,11 +1225,7 @@ function renderContestant() {
   if (serverState.mode === "emotion") {
     const isBriefing =
     syncAvailable &&
-    serverState.phase === "idle" &&
-    (serverState.mode === "cantina" ||
-      serverState.mode === "trivia" ||
-      serverState.mode === "serenity" ||
-      serverState.mode === "emotion");
+    serverState.phase === "idle";
 
   if (isBriefing) {
     contestantWager.hidden = true;
@@ -1249,10 +1245,14 @@ function renderContestant() {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Force Precision";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
+    } else if (serverState.mode === "emotion") {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Emotion Recognition";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Evaluation Suite";
+      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
     }
     return;
   }
@@ -1361,11 +1361,7 @@ function renderContestant() {
 
   const isBriefing =
     syncAvailable &&
-    serverState.phase === "idle" &&
-    (serverState.mode === "cantina" ||
-      serverState.mode === "trivia" ||
-      serverState.mode === "serenity" ||
-      serverState.mode === "emotion");
+    serverState.phase === "idle";
 
   if (isBriefing) {
     contestantWager.hidden = true;
@@ -1385,10 +1381,14 @@ function renderContestant() {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Force Precision";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
+    } else if (serverState.mode === "emotion") {
       contestantBriefingImg.hidden = true;
       contestantBriefingTitle.textContent = "Emotion Recognition";
       contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Evaluation Suite";
+      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
     }
     return;
   }
