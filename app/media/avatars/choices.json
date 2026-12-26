@@ -1,37 +1,38 @@
 {
   "players": {
     "jake": {
-      "current": "jake-02-aquatic-pilot.png",
+      "current": "jake01.png",
       "choices": [
-        { "file": "jake-01-rust-pilot.png", "label": "Rust Pilot" },
-        { "file": "jake-02-aquatic-pilot.png", "label": "Aquatic Pilot" }
+        { "file": "jake01.png", "label": "Aquatic Pilot" },
+        { "file": "jake02.png", "label": "Silicate Surveyor" }
       ]
     },
     "lauren": {
-      "current": "lauren-01-blue-headtail.png",
+      "current": "lauren01.png",
       "choices": [
-        { "file": "lauren-01-blue-headtail.png", "label": "Blue Head-Tail Scout" }
+        { "file": "lauren01.png", "label": "Blue Head-Tail Scout" },
+        { "file": "lauren02.png", "label": "Moth Xenobiologist" }
       ]
     },
     "tim": {
-      "current": "tim-02-yoda-species.png",
+      "current": "tim02.png",
       "choices": [
-        { "file": "tim-01-violet-navigator.png", "label": "Violet Navigator" },
-        { "file": "tim-02-yoda-species.png", "label": "Yoda-Species Navigator" }
+        { "file": "tim01.png", "label": "Violet Navigator" },
+        { "file": "tim02.png", "label": "Yoda-Species Navigator" }
       ]
     },
     "gaylynn": {
-      "current": "gaylynn-01-golden-scholar.png",
+      "current": "gaylynn01.png",
       "choices": [
-        { "file": "gaylynn-01-golden-scholar.png", "label": "Golden Scholar" }
+        { "file": "gaylynn01.png", "label": "Golden Scholar" },
+        { "file": "gaylynn02.png", "label": "Cobalt Archivist" }
       ]
     },
     "hazel": {
-      "current": "hazel-03-balanced.png",
+      "current": "hazel02.png",
       "choices": [
-        { "file": "hazel-01-violet-scout.png", "label": "Violet Scout" },
-        { "file": "hazel-02-crystal-crown.png", "label": "Crystal Crown" },
-        { "file": "hazel-03-balanced.png", "label": "Balanced Alien" }
+        { "file": "hazel01.png", "label": "Crystal Crown" },
+        { "file": "hazel02.png", "label": "Jade Cartographer" }
       ]
     }
   }

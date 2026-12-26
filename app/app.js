@@ -1,5 +1,13 @@
 "use strict";
-const APP_VERSION = "0.8.0";
+const APP_VERSION = "0.13.10";
+const launchParams = new URLSearchParams(location.search);
+const sandboxMode = launchParams.get("sandbox") === "1";
+const sandboxClientId = (launchParams.get("sandboxClient") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 64);
+const sandboxRole = (launchParams.get("sandboxRole") || (sandboxClientId ? "contestant" : "main")).replace(/[^a-z0-9-]/gi, "").slice(0, 32);
+const sandboxName = (launchParams.get("sandboxName") || "").trim().slice(0, 32);
+const sandboxAvatar = (launchParams.get("sandboxAvatar") || "").trim().slice(0, 160);
+const storageSuffix = sandboxMode ? "-sandbox-" + (sandboxClientId || sandboxRole || "main") : "";
+const apiUrl = path => (sandboxMode ? "./sandbox-api/" : "./api/") + String(path || "").replace(/^\//, "");
 const catalog = window.HOLO_CATALOG;
 const itemIds = catalog.ids;
 const videoSet = new Set(catalog.videos);
@@ -15,8 +23,6 @@ const launcher = document.querySelector("#launcher");
 const launcherContestantCount = document.querySelector("#launcher-contestant-count");
 
 const onboarding = document.querySelector("#onboarding");
-const onboardingForm = document.querySelector("#onboarding-form");
-const onboardingNameInput = document.querySelector("#onboarding-name");
 const onboardingCount = document.querySelector("#onboarding-count");
 const onboardingRoster = document.querySelector("#onboarding-roster");
 const onboardingEmpty = document.querySelector("#onboarding-empty");
@@ -34,6 +40,7 @@ const scoreboardEmpty = document.querySelector("#scoreboard-empty");
 const scoreboardSyncNote = document.querySelector("#scoreboard-sync-note");
 const scoreboardResetCredits = document.querySelector("#scoreboard-reset-credits");
 const scoreboardClearRoster = document.querySelector("#scoreboard-clear-roster");
+const groupPortraitOpen = document.querySelector("#group-portrait-open");
 
 const display = document.querySelector("#display");
 const selectionPrompt = document.querySelector("#selection-prompt");
@@ -65,6 +72,10 @@ const triviaNextButton = document.querySelector("#trivia-next");
 const triviaResetButton = document.querySelector("#trivia-reset");
 
 const contestantPad = document.querySelector("#contestant-pad");
+const contestantTitleScreen = document.querySelector("#contestant-title-screen");
+const contestantEnterEnrollBtn = document.querySelector("#contestant-enter-enroll");
+const contestantTitleImg = document.querySelector("#contestant-title-img");
+const contestantTitlePlaceholder = document.querySelector("#contestant-title-placeholder");
 const contestantJoinForm = document.querySelector("#contestant-join");
 const contestantNameInput = document.querySelector("#contestant-name-input");
 const contestantJoinError = document.querySelector("#contestant-join-error");
@@ -72,6 +83,12 @@ const contestantBadge = document.querySelector("#contestant-badge");
 const contestantBadgeAvatar = document.querySelector("#contestant-badge-avatar");
 const contestantBadgeName = document.querySelector("#contestant-badge-name");
 const contestantBadgeCredits = document.querySelector("#contestant-badge-credits");
+const avatarPreview = document.querySelector("#avatar-preview");
+const avatarPreviewVideo = document.querySelector("#avatar-preview-video");
+const avatarPreviewImage = document.querySelector("#avatar-preview-image");
+const avatarPreviewTitle = document.querySelector("#avatar-preview-title");
+const avatarPreviewBack = document.querySelector("#avatar-preview-back");
+const avatarPreviewChoose = document.querySelector("#avatar-preview-choose");
 const contestantSwitchBtn = document.querySelector("#contestant-switch");
 const contestantWager = document.querySelector("#contestant-wager");
 const padScoreboardCount = document.querySelector("#pad-scoreboard-count");
@@ -97,27 +114,40 @@ const cantinaScene = document.querySelector("#cantina-scene");
 const cantinaFeedback = document.querySelector("#cantina-feedback");
 const attemptCount = document.querySelector("#attempt-count");
 
-const storeKey = "jediholotest-sequence-v1";
-const triviaStoreKey = "jediholotest-trivia-sequence-v2";
-const clientKey = "jediholotest-client-id-v1";
-const submittedRoundKey = "jediholotest-submitted-round-v1";
-const wageredRoundKey = "jediholotest-wagered-round-v1";
-const localRosterKey = "jediholotest-roster-v1";
-const onboardingKey = "jediholotest-onboarding-v1";
-const contestantNameKey = "jediholotest-contestant-name-v1";
-const contestantAvatarKey = "jediholotest-contestant-avatar-v1";
+const storeKey = "jediholotest-sequence-v1" + storageSuffix;
+const triviaStoreKey = "jediholotest-trivia-sequence-v2" + storageSuffix;
+const clientKey = "jediholotest-client-id-v1" + storageSuffix;
+const submittedRoundKey = "jediholotest-submitted-round-v1" + storageSuffix;
+const wageredRoundKey = "jediholotest-wagered-round-v1" + storageSuffix;
+const localRosterKey = "jediholotest-roster-v1" + storageSuffix;
+const onboardingKey = "jediholotest-onboarding-v1" + storageSuffix;
+const contestantNameKey = "jediholotest-contestant-name-v1" + storageSuffix;
+const contestantAvatarKey = "jediholotest-contestant-avatar-v1" + storageSuffix;
 
 const AVATARS = [
-  { file: "jake-01-rust-pilot.png", label: "Rust Pilot" },
-  { file: "jake-02-aquatic-pilot.png", label: "Aquatic Pilot" },
-  { file: "lauren-01-blue-headtail.png", label: "Blue Scout" },
-  { file: "tim-01-violet-navigator.png", label: "Violet Nav" },
-  { file: "tim-02-yoda-species.png", label: "Sage Nav" },
-  { file: "gaylynn-01-golden-scholar.png", label: "Gold Scholar" },
-  { file: "hazel-01-violet-scout.png", label: "Violet Scout" },
-  { file: "hazel-02-crystal-crown.png", label: "Crystal" },
-  { file: "hazel-03-balanced.png", label: "Balanced" }
+  { file: "jake01.png", player: "Jake", label: "Jake · Aquatic Pilot" },
+  { file: "jake02.png", player: "Jake", label: "Jake · Silicate Surveyor" },
+  { file: "lauren01.png", player: "Lauren", label: "Lauren · Blue Scout" },
+  { file: "lauren02.png", player: "Lauren", label: "Lauren · Moth Xenobiologist" },
+  { file: "tim01.png", player: "Tim", label: "Tim · Violet Navigator" },
+  { file: "tim02.png", player: "Tim", label: "Tim · Sage Navigator" },
+  { file: "gaylynn01.png", player: "Gaylynn", label: "Gaylynn · Golden Scholar" },
+  { file: "gaylynn02.png", player: "Gaylynn", label: "Gaylynn · Cobalt Archivist" },
+  { file: "hazel01.png", player: "Hazel", label: "Hazel · Crystal Crown" },
+  { file: "hazel02.png", player: "Hazel", label: "Hazel · Jade Cartographer" }
 ];
+const AVATAR_VIDEO_IDS = new Set(["jake01", "jake02", "lauren02", "tim01", "gaylynn01", "gaylynn02", "hazel01", "hazel02"]);
+const LEGACY_AVATARS = {
+  "jake-01-rust-pilot.png": "jake01.png",
+  "jake-02-aquatic-pilot.png": "jake01.png",
+  "lauren-01-blue-headtail.png": "lauren01.png",
+  "tim-01-violet-navigator.png": "tim01.png",
+  "tim-02-yoda-species.png": "tim02.png",
+  "gaylynn-01-golden-scholar.png": "gaylynn01.png",
+  "hazel-01-violet-scout.png": "hazel01.png",
+  "hazel-02-crystal-crown.png": "hazel01.png",
+  "hazel-03-balanced.png": "hazel02.png"
+};
 
 let order = [];
 let index = 0;
@@ -159,6 +189,7 @@ let serverState = {
   hasWagered: false,
   myWager: 0,
   onboardingComplete: false,
+  avatarEvents: [],
   contestants: [],
   contestant: null
 };
@@ -168,15 +199,20 @@ let savedContestantName = loadSavedContestantName();
 let savedContestantAvatar = loadSavedContestantAvatar();
 let selectedOnboardingAvatar = "./media/avatars/" + AVATARS[0].file;
 let selectedPadAvatar = savedContestantAvatar || "./media/avatars/" + AVATARS[0].file;
+let previewAvatarUrl = "";
+let previewAvatarTarget = "pad";
 let editingContestantName = !savedContestantName;
+let contestantTitleDismissed = Boolean(savedContestantName);
 let rejoiningPad = false;
 let submittedRoundId = loadSubmittedRound();
 let wageredRoundId = loadWageredRound();
 const clientId = loadOrCreateClientId();
 
-document.querySelector("#app-version").textContent = "Holotest suite v" + APP_VERSION;
+const appVersionEl = document.querySelector("#app-version");
+if (appVersionEl) appVersionEl.textContent = "Holotest suite v" + APP_VERSION;
 
 function loadOrCreateClientId() {
+  if (sandboxMode && sandboxClientId) return sandboxClientId;
   try {
     let id = localStorage.getItem(clientKey);
     if (!id) {
@@ -207,10 +243,17 @@ function saveSubmittedRound(roundId) {
 
 function loadSavedContestantAvatar() {
   try {
-    return (localStorage.getItem(contestantAvatarKey) || "").trim();
+    return normalizeAvatarUrl(localStorage.getItem(contestantAvatarKey) || (sandboxMode ? sandboxAvatar : ""));
   } catch {
     return "";
   }
+}
+
+function normalizeAvatarUrl(value) {
+  const raw = String(value || "").trim();
+  const file = raw.split("/").pop();
+  const current = LEGACY_AVATARS[file] || file;
+  return AVATARS.some(avatar => avatar.file === current) ? "./media/avatars/" + current : "";
 }
 
 function saveContestantAvatar(avatar) {
@@ -252,14 +295,48 @@ function renderAvatarStrip(container, selectedUrl, onSelect) {
   );
 }
 
+function avatarIdFromUrl(url) {
+  const match = String(url || "").match(/\/([a-z]+\d{2})\.png(?:[?#].*)?$/i);
+  return match ? match[1].toLowerCase() : "";
+}
+
+function openAvatarPreview(url, target) {
+  previewAvatarUrl = url;
+  previewAvatarTarget = target;
+  const avatar = AVATARS.find(item => url.endsWith("/" + item.file));
+  avatarPreviewTitle.textContent = avatar ? avatar.label : "Choose your identity";
+  avatarPreview.hidden = false;
+  avatarPreviewImage.src = url;
+  avatarPreviewImage.hidden = true;
+  avatarPreviewVideo.hidden = true;
+  avatarPreviewVideo.pause();
+  const id = avatarIdFromUrl(url);
+  if (AVATAR_VIDEO_IDS.has(id) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    avatarPreviewVideo.src = "./media/avatar-videos/" + id + ".mp4";
+    avatarPreviewVideo.currentTime = 0;
+    avatarPreviewVideo.hidden = false;
+    avatarPreviewVideo.play().catch(() => {
+      avatarPreviewVideo.hidden = true;
+      avatarPreviewImage.hidden = false;
+    });
+  } else {
+    avatarPreviewImage.hidden = false;
+  }
+  avatarPreviewBack.focus();
+}
+
+function closeAvatarPreview() {
+  avatarPreview.hidden = true;
+  avatarPreviewVideo.pause();
+  avatarPreviewVideo.removeAttribute("src");
+}
+
 function renderAllAvatarStrips() {
   renderAvatarStrip(onboardingAvatarStrip, selectedOnboardingAvatar, url => {
-    selectedOnboardingAvatar = url;
-    renderAllAvatarStrips();
+    openAvatarPreview(url, "onboarding");
   });
   renderAvatarStrip(padAvatarStrip, selectedPadAvatar, url => {
-    selectedPadAvatar = url;
-    renderAllAvatarStrips();
+    openAvatarPreview(url, "pad");
   });
 }
 
@@ -274,6 +351,9 @@ function loadLocalContestants() {
           name: c.name.trim(),
           credits: Number.isFinite(Number(c.credits)) ? Math.max(0, Math.trunc(Number(c.credits))) : 0,
           correct: Number.isFinite(Number(c.correct)) ? Math.max(0, Math.trunc(Number(c.correct))) : 0,
+          streak: Number.isFinite(Number(c.streak)) ? Math.max(0, Math.trunc(Number(c.streak))) : 0,
+          bestStreak: Number.isFinite(Number(c.bestStreak)) ? Math.max(0, Math.trunc(Number(c.bestStreak))) : 0,
+          avatar: normalizeAvatarUrl(c.avatar),
           joinedAt: Number(c.joinedAt) || idx,
           source: c.source === "pad" ? "pad" : "host"
         }));
@@ -306,7 +386,7 @@ function saveOnboardingComplete(done) {
 
 function loadSavedContestantName() {
   try {
-    return (localStorage.getItem(contestantNameKey) || "").trim();
+    return (localStorage.getItem(contestantNameKey) || (sandboxMode ? sandboxName : "")).trim();
   } catch {
     return "";
   }
@@ -728,11 +808,17 @@ function renderOnboarding() {
       info.className = "roster-row-info";
 
       if (c.avatar) {
+        const replay = document.createElement("button");
+        replay.type = "button";
+        replay.className = "avatar-replay";
+        replay.setAttribute("aria-label", "Replay " + c.name + " avatar stinger");
         const av = document.createElement("img");
         av.className = "row-avatar";
         av.src = c.avatar;
         av.alt = "";
-        info.append(av);
+        replay.append(av);
+        replay.addEventListener("click", () => window.HolotestCelebrations?.playAvatar(c));
+        info.append(replay);
       }
 
       const nameEl = document.createElement("span");
@@ -765,11 +851,14 @@ function renderScoreboard() {
   const hasContestants = list.length > 0;
   scoreboardEmpty.hidden = hasContestants;
   scoreboardList.hidden = !hasContestants;
-  scoreboardResetCredits.disabled = !hasContestants;
-  scoreboardClearRoster.disabled = !hasContestants;
-  scoreboardSyncNote.textContent = syncAvailable
-    ? "Live Wi-Fi sync · +100 credits awarded automatically on Padawan Identification and Test of Knowledge reveals."
-    : "Standalone mode · use the controls above to track credits locally.";
+  if (scoreboardResetCredits) scoreboardResetCredits.disabled = !hasContestants;
+  if (scoreboardClearRoster) scoreboardClearRoster.disabled = !hasContestants;
+  groupPortraitOpen.disabled = !hasContestants;
+  if (scoreboardSyncNote) {
+    scoreboardSyncNote.textContent = syncAvailable
+      ? "Live Wi-Fi sync · +100 credits awarded automatically on Padawan Identification and Test of Knowledge reveals."
+      : "Standalone mode · use the controls above to track credits locally.";
+  }
 
   const topCredits = hasContestants ? list[0].credits : 0;
 
@@ -777,6 +866,7 @@ function renderScoreboard() {
     ...list.map((c, idx) => {
       const row = document.createElement("div");
       row.className = "score-row" + (topCredits > 0 && c.credits === topCredits ? " is-leader" : "");
+      row.dataset.contestantId = c.id;
 
       const rank = document.createElement("span");
       rank.className = "score-rank";
@@ -785,21 +875,24 @@ function renderScoreboard() {
       const identity = document.createElement("div");
       identity.className = "score-identity";
       if (c.avatar) {
+        const replay = document.createElement("button");
+        replay.type = "button";
+        replay.className = "avatar-replay";
+        replay.setAttribute("aria-label", "Replay " + c.name + " avatar stinger");
         const av = document.createElement("img");
         av.className = "row-avatar";
         av.src = c.avatar;
         av.alt = "";
-        identity.append(av);
+        replay.append(av);
+        replay.addEventListener("click", () => window.HolotestCelebrations?.playAvatar(c));
+        identity.append(replay);
       }
       const identityText = document.createElement("div");
       identityText.className = "score-identity-text";
       const nameEl = document.createElement("span");
       nameEl.className = "score-name";
       nameEl.textContent = c.name;
-      const metaEl = document.createElement("span");
-      metaEl.className = "score-meta";
-      metaEl.textContent = c.correct === 1 ? "1 correct" : (c.correct || 0) + " correct";
-      identityText.append(nameEl, metaEl);
+      identityText.append(nameEl);
       identity.append(identityText);
 
       const credits = document.createElement("div");
@@ -808,20 +901,15 @@ function renderScoreboard() {
       const unit = document.createElement("small");
       unit.textContent = "CR";
       credits.append(unit);
-
-      const controls = document.createElement("div");
-      controls.className = "score-controls";
-      for (const delta of [-100, -50, 50, 100]) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "credit-btn" + (delta < 0 ? " is-minus" : "");
-        btn.textContent = delta > 0 ? "+" + delta : String(delta);
-        btn.setAttribute("aria-label", (delta > 0 ? "Add " : "Subtract ") + Math.abs(delta) + " credits for " + c.name);
-        btn.addEventListener("click", () => adjustContestantCredits(c.id, delta));
-        controls.append(btn);
+      const lastDelta = Number(c.lastDelta) || 0;
+      if (lastDelta !== 0) {
+        const deltaEl = document.createElement("span");
+        deltaEl.className = "score-last-delta" + (lastDelta < 0 ? " is-loss" : "");
+        deltaEl.textContent = (lastDelta > 0 ? "+" : "") + lastDelta;
+        credits.append(deltaEl);
       }
 
-      row.append(rank, identity, credits, controls);
+      row.append(rank, identity, credits);
       return row;
     })
   );
@@ -901,7 +989,9 @@ function renderContestant() {
   }
 
   if (needsJoin) {
-    contestantJoinForm.hidden = false;
+    const showTitle = !contestantTitleDismissed;
+    if (contestantTitleScreen) contestantTitleScreen.hidden = !showTitle;
+    contestantJoinForm.hidden = showTitle;
     contestantWager.hidden = true;
     contestantChoices.hidden = true;
     contestantWait.hidden = true;
@@ -910,18 +1000,15 @@ function renderContestant() {
   if (serverState.mode === "emotion") {
     contestantWager.hidden = true;
     contestantChoices.hidden = true;
-    if (serverState.phase === "trial" && syncAvailable) {
+    if ((serverState.phase === "prompt" || serverState.phase === "reveal") && syncAvailable) {
       contestantWait.hidden = true;
       if (contestantEmotion) contestantEmotion.hidden = false;
       syncEmotionPad(serverState);
     } else {
       if (contestantEmotion) contestantEmotion.hidden = true;
       contestantWait.hidden = false;
-      contestantWaitTitle.textContent = serverState.phase === "reveal" ? "Trial Complete" : "Test of Emotion";
-      contestantWaitSub.textContent =
-        serverState.phase === "reveal"
-          ? "Emotional profile is on the main screen."
-          : "Stand by for the 60-second trial to begin.";
+      contestantWaitTitle.textContent = "Test of Emotion";
+      contestantWaitSub.textContent = "Stand by for the probe trial to begin.";
       contestantWaitSub.hidden = false;
     }
     return;
@@ -930,6 +1017,7 @@ function renderContestant() {
     return;
   }
 
+  if (contestantTitleScreen) contestantTitleScreen.hidden = true;
   contestantJoinForm.hidden = true;
   if (serverState.mode === "serenity") {
     if (contestantEmotion) contestantEmotion.hidden = true;
@@ -951,18 +1039,15 @@ function renderContestant() {
   if (serverState.mode === "emotion") {
     contestantWager.hidden = true;
     contestantChoices.hidden = true;
-    if (serverState.phase === "trial" && syncAvailable) {
+    if ((serverState.phase === "prompt" || serverState.phase === "reveal") && syncAvailable) {
       contestantWait.hidden = true;
       if (contestantEmotion) contestantEmotion.hidden = false;
       syncEmotionPad(serverState);
     } else {
       if (contestantEmotion) contestantEmotion.hidden = true;
       contestantWait.hidden = false;
-      contestantWaitTitle.textContent = serverState.phase === "reveal" ? "Trial Complete" : "Test of Emotion";
-      contestantWaitSub.textContent =
-        serverState.phase === "reveal"
-          ? "Emotional profile is on the main screen."
-          : "Stand by for the 60-second trial to begin.";
+      contestantWaitTitle.textContent = "Test of Emotion";
+      contestantWaitSub.textContent = "Stand by for the probe trial to begin.";
       contestantWaitSub.hidden = false;
     }
     return;
@@ -983,18 +1068,15 @@ function renderContestant() {
   if (serverState.mode === "emotion") {
     contestantWager.hidden = true;
     contestantChoices.hidden = true;
-    if (serverState.phase === "trial" && syncAvailable) {
+    if ((serverState.phase === "prompt" || serverState.phase === "reveal") && syncAvailable) {
       contestantWait.hidden = true;
       if (contestantEmotion) contestantEmotion.hidden = false;
       syncEmotionPad(serverState);
     } else {
       if (contestantEmotion) contestantEmotion.hidden = true;
       contestantWait.hidden = false;
-      contestantWaitTitle.textContent = serverState.phase === "reveal" ? "Trial Complete" : "Test of Emotion";
-      contestantWaitSub.textContent =
-        serverState.phase === "reveal"
-          ? "Emotional profile is on the main screen."
-          : "Stand by for the 60-second trial to begin.";
+      contestantWaitTitle.textContent = "Test of Emotion";
+      contestantWaitSub.textContent = "Stand by for the probe trial to begin.";
       contestantWaitSub.hidden = false;
     }
     return;
@@ -1046,6 +1128,14 @@ function renderContestant() {
         const credits = document.createElement("span");
         credits.className = "pad-score-credits";
         credits.textContent = (c.credits || 0) + " CR";
+
+        const activeBet = serverState.wagers && Number(serverState.wagers[c.id]) > 0 ? Number(serverState.wagers[c.id]) : 0;
+        if (activeBet > 0) {
+          const betTag = document.createElement("span");
+          betTag.className = "pad-self-tag";
+          betTag.textContent = "BET +" + activeBet;
+          nameWrap.append(betTag);
+        }
 
         li.append(rank, nameWrap, credits);
         return li;
@@ -1127,6 +1217,22 @@ function renderContestant() {
 
   contestantChoices.hidden = !canSelect;
   contestantWait.hidden = canSelect;
+  if (!canSelect) {
+    if (serverState.phase === "prompt" && (serverState.hasResponded || submittedRoundId === serverState.roundId)) {
+      contestantWaitTitle.textContent = "Selection made";
+      contestantWaitSub.textContent = window._lastSubmittedChoice || "";
+      contestantWaitSub.hidden = !window._lastSubmittedChoice;
+    } else if (serverState.phase === "reveal" && joined) {
+      const delta = Number(joined.lastDelta) || 0;
+      const won = joined.lastResult === "correct" || joined.lastResult === "wager-win" || delta > 0;
+      contestantWaitTitle.textContent = won ? "Correct!" : "Incorrect";
+      contestantWaitSub.textContent = won ? "+" + delta + " CR" : (delta < 0 ? delta + " CR" : "0 CR");
+      contestantWaitSub.hidden = false;
+    } else {
+      contestantWaitTitle.textContent = "Wait";
+      contestantWaitSub.hidden = true;
+    }
+  }
   if (!canSelect && isTriviaMode && serverState.phase === "wager" && hasWagered) {
     contestantWaitSub.hidden = false;
     contestantWaitSub.textContent =
@@ -1149,13 +1255,16 @@ function renderAllRosterViews() {
 
 function applyServerSnapshot(snap, fromInitialFetch = false) {
   if (!snap || typeof snap !== "object") return;
+  const previousState = serverState;
   syncAvailable = true;
   const prevRound = serverState.roundId;
   const prevCount = (serverState.contestants || []).length;
-  const nextContestants = Array.isArray(snap.contestants) ? snap.contestants : serverState.contestants;
+  const nextContestants = Array.isArray(snap.contestants)
+    ? snap.contestants.map(c => ({...c, avatar: normalizeAvatarUrl(c.avatar)}))
+    : serverState.contestants;
   let nextSelf = serverState.contestant;
   if ("contestant" in snap) {
-    nextSelf = snap.contestant;
+    nextSelf = snap.contestant ? {...snap.contestant, avatar: normalizeAvatarUrl(snap.contestant.avatar)} : null;
   } else if (nextSelf) {
     nextSelf = nextContestants.find(c => c.id === nextSelf.id) || null;
   }
@@ -1172,6 +1281,7 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
     onboardingComplete:
       typeof snap.onboardingComplete === "boolean" ? snap.onboardingComplete : serverState.onboardingComplete,
     contestants: nextContestants,
+    avatarEvents: Array.isArray(snap.avatarEvents) ? snap.avatarEvents : (serverState.avatarEvents || []),
     contestant: nextSelf,
     hasResponded:
       typeof snap.hasResponded === "boolean"
@@ -1208,6 +1318,7 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
   // If the host cleared the roster for a new session, return Contestant Pad to name entry.
   if (contestantActive && prevCount > 0 && nextContestants.length === 0) {
     editingContestantName = true;
+    contestantTitleDismissed = false;
     contestantNameInput.value = "";
   } else if (
     fromInitialFetch &&
@@ -1230,12 +1341,13 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
   }
 
   renderAllRosterViews();
+  window.HolotestCelebrations?.handleSnapshot(previousState, serverState, {fromInitialFetch, contestantActive});
 }
 
 async function fetchServerState() {
   try {
     const query = contestantActive ? "?clientId=" + encodeURIComponent(clientId) : "";
-    const res = await fetch("./api/state" + query, { cache: "no-store" });
+    const res = await fetch(apiUrl("state") + query, { cache: "no-store" });
     if (!res.ok) return false;
     const snap = await res.json();
     applyServerSnapshot(snap, true);
@@ -1250,7 +1362,7 @@ function currentTriviaItem() {
   return triviaById.get(currentTriviaId) || null;
 }
 
-async function pushMainState(targetPhase, resetRound = false, modeOverride = null) {
+async function pushMainState(targetPhase, resetRound = false, modeOverride = null, extra = null) {
   try {
     const mode = modeOverride || (targetPhase === "idle" ? "idle" : triviaActive ? "trivia" : "holotest");
     const payload = { mode, phase: targetPhase, reset: resetRound };
@@ -1265,8 +1377,10 @@ async function pushMainState(targetPhase, resetRound = false, modeOverride = nul
       }
     } else if (mode === "serenity") {
       payload.serenityConfig = currentSerenityRound();
+    } else if (mode === "emotion" && extra && extra.emotionConfig) {
+      payload.emotionConfig = extra.emotionConfig;
     }
-    const res = await fetch("./api/state", {
+    const res = await fetch(apiUrl("state"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -1284,7 +1398,7 @@ async function addContestantFromHost(rawName, avatar = selectedOnboardingAvatar)
   if (!name) return;
   if (syncAvailable) {
     try {
-      const res = await fetch("./api/contestants", {
+      const res = await fetch(apiUrl("contestants"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, avatar })
@@ -1308,7 +1422,7 @@ async function addContestantFromHost(rawName, avatar = selectedOnboardingAvatar)
 async function removeContestant(id) {
   if (syncAvailable) {
     try {
-      const res = await fetch("./api/contestants/remove", {
+      const res = await fetch(apiUrl("contestants/remove"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id })
@@ -1328,7 +1442,7 @@ async function removeContestant(id) {
 async function adjustContestantCredits(id, delta) {
   if (syncAvailable) {
     try {
-      const res = await fetch("./api/contestants/adjust", {
+      const res = await fetch(apiUrl("contestants/adjust"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, delta })
@@ -1349,7 +1463,7 @@ async function resetAllCredits() {
   if (!window.confirm("Reset all contestant credits to 0?")) return;
   if (syncAvailable) {
     try {
-      const res = await fetch("./api/contestants/reset-credits", {
+      const res = await fetch(apiUrl("contestants/reset-credits"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: "{}"
@@ -1369,7 +1483,7 @@ async function clearAllContestants() {
   saveOnboardingComplete(false);
   if (syncAvailable) {
     try {
-      const res = await fetch("./api/contestants/clear", {
+      const res = await fetch(apiUrl("contestants/clear"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: "{}"
@@ -1389,7 +1503,7 @@ async function completeOnboarding() {
   saveOnboardingComplete(true);
   if (syncAvailable) {
     try {
-      const res = await fetch("./api/onboarding", {
+      const res = await fetch(apiUrl("onboarding"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ complete: true })
@@ -1416,13 +1530,14 @@ async function joinContestantFromPad(rawName, silent = false, avatar = selectedP
   saveContestantAvatar(avatar);
   editingContestantName = false;
   try {
-    const res = await fetch("./api/contestants/join", {
+    const res = await fetch(apiUrl("contestants/join"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ clientId, name, avatar })
     });
     if (res.ok) {
       applyServerSnapshot(await res.json());
+      if (!silent) await announceAvatarSelection();
       return true;
     }
     if (!silent) {
@@ -1438,6 +1553,19 @@ async function joinContestantFromPad(rawName, silent = false, avatar = selectedP
   }
   renderContestant();
   return false;
+}
+
+async function announceAvatarSelection() {
+  try {
+    const res = await fetch(apiUrl("avatar/selected"), {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({clientId})
+    });
+    if (res.ok) applyServerSnapshot(await res.json());
+  } catch {
+    // Avatar remains selected if the announcement cannot be delivered.
+  }
 }
 
 function stopSync() {
@@ -1466,7 +1594,7 @@ async function startSync() {
   }
 
   if (typeof EventSource !== "undefined") {
-    eventSource = new EventSource("./api/events");
+    eventSource = new EventSource(apiUrl("events"));
     eventSource.onmessage = event => {
       try {
         applyServerSnapshot(JSON.parse(event.data));
@@ -1501,7 +1629,7 @@ async function submitContestantWager(amount) {
   serverState.myWager = clamped;
   renderContestant();
   try {
-    const res = await fetch("./api/wager", {
+    const res = await fetch(apiUrl("wager"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ clientId, roundId: activeRound, amount: clamped })
@@ -1525,7 +1653,7 @@ async function submitContestantChoice(choice) {
   serverState.hasResponded = true;
   renderContestant();
   try {
-    const res = await fetch("./api/respond", {
+    const res = await fetch(apiUrl("respond"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ clientId, roundId: activeRound, choice })
@@ -1539,13 +1667,6 @@ async function submitContestantChoice(choice) {
   }
 }
 
-onboardingForm.addEventListener("submit", event => {
-  event.preventDefault();
-  addContestantFromHost(onboardingNameInput.value);
-  onboardingNameInput.value = "";
-  onboardingNameInput.focus();
-});
-
 onboardingContinue.addEventListener("click", () => {
   completeOnboarding();
 });
@@ -1554,12 +1675,20 @@ onboardingSkip.addEventListener("click", () => {
   completeOnboarding();
 });
 
-scoreboardResetCredits.addEventListener("click", () => {
-  resetAllCredits();
-});
+if (scoreboardResetCredits) {
+  scoreboardResetCredits.addEventListener("click", () => {
+    resetAllCredits();
+  });
+}
 
-scoreboardClearRoster.addEventListener("click", () => {
-  clearAllContestants();
+if (scoreboardClearRoster) {
+  scoreboardClearRoster.addEventListener("click", () => {
+    clearAllContestants();
+  });
+}
+
+groupPortraitOpen.addEventListener("click", () => {
+  window.HolotestCelebrations?.showGroup(activeContestants());
 });
 
 contestantJoinForm.addEventListener("submit", event => {
@@ -1567,7 +1696,51 @@ contestantJoinForm.addEventListener("submit", event => {
   joinContestantFromPad(contestantNameInput.value);
 });
 
+avatarPreviewBack.addEventListener("click", closeAvatarPreview);
+avatarPreviewVideo.addEventListener("ended", () => {
+  avatarPreviewVideo.currentTime = 0;
+  avatarPreviewVideo.play().catch(() => {});
+});
+avatarPreviewVideo.addEventListener("error", () => {
+  avatarPreviewVideo.hidden = true;
+  avatarPreviewImage.hidden = false;
+});
+avatarPreviewChoose.addEventListener("click", async () => {
+  if (previewAvatarTarget === "onboarding") {
+    selectedOnboardingAvatar = previewAvatarUrl;
+  } else {
+    selectedPadAvatar = previewAvatarUrl;
+    saveContestantAvatar(previewAvatarUrl);
+    const selected = AVATARS.find(item => previewAvatarUrl.endsWith("/" + item.file));
+    if (selected) contestantNameInput.value = selected.player;
+  }
+  closeAvatarPreview();
+  renderAllAvatarStrips();
+  if (previewAvatarTarget === "pad" && currentPadContestant() && savedContestantName) {
+    await joinContestantFromPad(savedContestantName, false, previewAvatarUrl);
+  }
+});
+
+if (contestantEnterEnrollBtn) {
+  contestantEnterEnrollBtn.addEventListener("click", () => {
+    contestantTitleDismissed = true;
+    renderContestant();
+  });
+}
+
+if (contestantTitleImg) {
+  contestantTitleImg.addEventListener("load", () => {
+    contestantTitleImg.hidden = false;
+    if (contestantTitlePlaceholder) contestantTitlePlaceholder.hidden = true;
+  });
+  contestantTitleImg.addEventListener("error", () => {
+    contestantTitleImg.hidden = true;
+    if (contestantTitlePlaceholder) contestantTitlePlaceholder.hidden = false;
+  });
+}
+
 contestantSwitchBtn.addEventListener("click", () => {
+  contestantTitleDismissed = true;
   editingContestantName = true;
   contestantNameInput.value = savedContestantName;
   contestantJoinError.hidden = true;
@@ -1625,11 +1798,48 @@ function syncMedia() {
     return;
   }
 
+  if (phase === "intro") {
+    clearVideo();
+    holoMedia.hidden = true;
+    selectionPrompt.hidden = false;
+    display.classList.add("is-prompt");
+    const promptTitle = selectionPrompt.querySelector(".prompt-title");
+    if (promptTitle) promptTitle.textContent = "Force Sensitivity — Sense the hidden object and select its category";
+    nextButton.textContent = "TAP TO START";
+    nextButton.setAttribute("aria-label", "Start trial scoreboard");
+    renderResponseCounter();
+    return;
+  }
+
+  if (phase === "wager") {
+    clearVideo();
+    holoMedia.hidden = true;
+    selectionPrompt.hidden = false;
+    display.classList.add("is-prompt");
+    const promptTitle = selectionPrompt.querySelector(".prompt-title");
+    const list = serverState.contestants || [];
+    const wagers = serverState.wagers || {};
+    const betLines = list
+      .filter(c => Number(wagers[c.id]) > 0)
+      .map(c => `${c.name}: +${wagers[c.id]} CR`);
+    if (promptTitle) {
+      promptTitle.textContent = betLines.length
+        ? "Place Your Bets · " + betLines.join(" · ")
+        : "Place Your Bets";
+    }
+    nextButton.textContent = "TAP TO BEGIN ROUND";
+    nextButton.setAttribute("aria-label", "Begin round");
+    renderResponseCounter();
+    return;
+  }
+
   if (phase === "prompt") {
     clearVideo();
     holoMedia.hidden = true;
     selectionPrompt.hidden = false;
     display.classList.add("is-prompt");
+    const promptTitle = selectionPrompt.querySelector(".prompt-title");
+    if (promptTitle) promptTitle.textContent = "Make your selection";
     nextButton.textContent = "TAP TO REVEAL";
     nextButton.setAttribute("aria-label", "Reveal object");
     renderResponseCounter();
@@ -1845,8 +2055,8 @@ function setView() {
                 ? "onboarding"
                 : "launcher";
 
-  if (nextRoute === "launcher" && !isOnboardingDone() && activeContestants().length === 0) {
-    nextRoute = "onboarding";
+  if (sandboxRole === "contestant" || Boolean(sandboxClientId)) {
+    nextRoute = "contestant";
   }
 
   const enteringCantina = nextRoute === "cantina" && prevRoute !== "cantina";
@@ -1877,9 +2087,9 @@ function setView() {
   cantinaModule.hidden = !cantinaActive;
 
   document.title = testActive
-    ? "Padawan Identification · Evaluation Suite"
+    ? "Force Sensitivity · Evaluation Suite"
     : triviaActive
-      ? "Test of Knowledge · Evaluation Suite"
+      ? "Test of Intelligence · Evaluation Suite"
       : serenityActive
         ? "Test of Serenity · Evaluation Suite"
         : emotionActive
@@ -1887,7 +2097,7 @@ function setView() {
           : contestantActive
         ? "Student Pad · Evaluation Suite"
         : cantinaActive
-          ? "Cantina Search · Evaluation Suite"
+          ? "Force Precision · Evaluation Suite"
           : scoreboardActive
             ? "Scoreboard · Evaluation Suite"
             : onboardingActive
@@ -1898,9 +2108,11 @@ function setView() {
   if (triviaActive) updateTrivia();
   renderAllRosterViews();
 
-  if (leavingActiveTrial) {
-    pushMainState("idle", false, "idle");
-  }
+  const mainIdleRoute =
+    nextRoute === "launcher" ||
+    nextRoute === "onboarding" ||
+    nextRoute === "scoreboard" ||
+    nextRoute === "cantina";
   if (testActive) {
     pushMainState(phase, false, "holotest").then(() => startSync());
   } else if (triviaActive) {
@@ -1911,8 +2123,10 @@ function setView() {
   } else if (emotionActive) {
     updateEmotionMain();
     pushMainState(emotionPhase, false, "emotion").then(() => startSync());
-  } else if (contestantActive || onboardingActive || scoreboardActive || nextRoute === "launcher") {
-    if (contestantActive && editingContestantName) {
+  } else if (mainIdleRoute) {
+    pushMainState("idle", false, "idle").then(() => startSync());
+  } else if (contestantActive) {
+    if (editingContestantName) {
       contestantNameInput.value = savedContestantName;
     }
     startSync();
@@ -2039,17 +2253,6 @@ document.addEventListener("keydown", e => {
     else step(true);
   }
 });
-
-restore();
-restoreTrivia();
-renderAllAvatarStrips();
-setView();
-update();
-updateTrivia();
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
-}
 
 // ============================================================================
 // 04 · Test of Serenity
@@ -2473,7 +2676,7 @@ async function finishSerenityTrial() {
   const submittedRound = serenityPadState.roundId;
   serenitySubmittedRoundId = submittedRound;
   try {
-    const res = await fetch("./api/serenity", {
+    const res = await fetch(apiUrl("serenity"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -2539,22 +2742,18 @@ if (serenityPadCanvas) {
   serenityPadCanvas.addEventListener("pointercancel", finishSerenityTrial);
 }
 
-// ── Test of Emotion (Point Subtraction Aggression Paradigm) ──────────────────
-const EMOTION_DURATION_SEC = 60;
-const EMOTION_EARN_TAPS = 5;
+// ── Test of Emotion (Point Subtraction Aggression Paradigm · Probe Trials) ────
+const EMOTION_TOTAL_ROUNDS = 5;
 
 const emotionDisplay = document.querySelector("#emotion-display");
 const emotionPromptEl = document.querySelector("#emotion-prompt");
 const emotionRoundEyebrow = document.querySelector("#emotion-round-eyebrow");
 const emotionReadyCounter = document.querySelector("#emotion-ready-counter");
-const emotionTrialPanel = document.querySelector("#emotion-trial-panel");
-const emotionTrialEyebrow = document.querySelector("#emotion-trial-eyebrow");
-const emotionCountdown = document.querySelector("#emotion-countdown");
-const emotionLiveList = document.querySelector("#emotion-live-list");
-const emotionFeed = document.querySelector("#emotion-feed");
 const emotionRevealPanel = document.querySelector("#emotion-reveal-panel");
 const emotionRevealEyebrow = document.querySelector("#emotion-reveal-eyebrow");
+const emotionAwardNote = document.querySelector("#emotion-award-note");
 const emotionRevealList = document.querySelector("#emotion-reveal-list");
+const emotionStopBtn = document.querySelector("#emotion-stop");
 const emotionResetBtn = document.querySelector("#emotion-reset");
 const emotionHint = document.querySelector("#emotion-hint");
 const emotionProgress = document.querySelector("#emotion-progress");
@@ -2564,28 +2763,28 @@ const emotionPadPoints = document.querySelector("#emotion-pad-points");
 const emotionPadStrikes = document.querySelector("#emotion-pad-strikes");
 const emotionPadHits = document.querySelector("#emotion-pad-hits");
 const emotionHitAlert = document.querySelector("#emotion-hit-alert");
+const emotionChoiceStatus = document.querySelector("#emotion-choice-status");
+const emotionActionsRow = document.querySelector("#emotion-actions-row");
 const emotionEarnBtn = document.querySelector("#emotion-earn-btn");
-const emotionEarnSub = document.querySelector("#emotion-earn-sub");
-const emotionEarnFill = document.querySelector("#emotion-earn-fill");
+const emotionProtectBtn = document.querySelector("#emotion-protect-btn");
+const emotionTargetsWrap = document.querySelector("#emotion-targets-wrap");
 const emotionTargetsGrid = document.querySelector("#emotion-targets-grid");
 
 let emotionActive = false;
-let emotionPhase = "prompt"; // "prompt" | "trial" | "reveal"
+let emotionPhase = "prompt"; // "prompt" | "reveal"
 let emotionTrialNum = 1;
-let emotionRemainingSec = EMOTION_DURATION_SEC;
-let emotionTimerId = null;
-let emotionTelemetryTimerId = null;
-let emotionEarnTapCount = 0;
-let emotionLastHitSeen = 0;
-let emotionHitBannerTimer = null;
+let emotionEnded = false;
+let emotionLocalRoundId = 0;
+let emotionLocalChoice = null; // { action, targetName }
+let emotionForcedTimer = null;
 
 function emotionTemperament(rec) {
   const strikes = Number(rec.strikesDealt || 0);
   const hits = Number(rec.hitsTaken || 0);
   if (strikes === 0 && hits > 0) return "Serene Master (Zero Retaliation)";
   if (strikes === 0) return "Serene";
-  if (strikes <= 2) return "Measured";
-  if (strikes <= 5) return "Provoked";
+  if (strikes <= 1) return "Measured";
+  if (strikes <= 3) return "Provoked";
   return "Yielded to Anger";
 }
 
@@ -2593,163 +2792,112 @@ function renderEmotionTelemetry() {
   if (!emotionActive) return;
   const snap = typeof lastServerState === "object" && lastServerState ? lastServerState : {};
   const scores = Array.isArray(snap.emotionScores) ? snap.emotionScores : [];
-  const events = Array.isArray(snap.emotionEvents) ? snap.emotionEvents : [];
+  const choiceCount = Number(snap.emotionChoiceCount || 0);
 
-  if (emotionPhase === "trial" && emotionLiveList) {
-    emotionLiveList.innerHTML = scores.length
-      ? scores
-          .map(
-            (r) => `
-        <div class="emotion-player-card">
-          <div class="emotion-player-top">
-            <span class="emotion-player-name">${escapeHtml(r.name || "Padawan")}</span>
-            <span class="emotion-player-pts">${Number(r.points || 0)} pts</span>
-          </div>
-          <div class="emotion-player-meta">
-            <span>Earned: ${Number(r.earned || 0)}</span>
-            <span class="${Number(r.strikesDealt || 0) > 0 ? "is-aggro" : ""}">Strikes: ${Number(r.strikesDealt || 0)}</span>
-            <span>Hits: ${Number(r.hitsTaken || 0)}</span>
-          </div>
-        </div>`
-          )
-          .join("")
-      : `<div class="emotion-player-card"><span class="emotion-player-name">Waiting for Padawans on Contestant Pads…</span></div>`;
-  }
-
-  if (emotionPhase === "trial" && emotionFeed) {
-    emotionFeed.innerHTML = events.length
-      ? events
-          .slice()
-          .reverse()
-          .map((ev) =>
-            ev.type === "subtract"
-              ? `<div class="emotion-feed-item is-subtract">⚡ ${escapeHtml(ev.actorName)} disrupted ${escapeHtml(ev.targetName)} (-10 pts)</div>`
-              : `<div class="emotion-feed-item is-earn">✦ ${escapeHtml(ev.actorName)} channeled focus (+10 pts)</div>`
-          )
-          .join("")
-      : `<div class="emotion-feed-item">Telemetry quiet…</div>`;
+  if (emotionReadyCounter && emotionPhase === "prompt") {
+    emotionReadyCounter.textContent = `Responses · ${choiceCount}`;
   }
 
   if (emotionPhase === "reveal" && emotionRevealList) {
+    if (emotionAwardNote) {
+      emotionAwardNote.textContent = emotionEnded
+        ? "+50 pts per non-steal round awarded!"
+        : "+50/round restraint bonus when stopped";
+    }
     emotionRevealList.innerHTML = scores.length
       ? scores
-          .map(
-            (r, idx) => `
+          .map((r) => {
+            const delta = Number(r.lastDelta || 0);
+            const deltaStr = delta > 0 ? `+${delta}` : String(delta);
+            const bonus = Number(r.bonusPoints || 0);
+            const hitBy = Array.isArray(r.lastHitBy) && r.lastHitBy.length ? ` · Stolen by ${r.lastHitBy.join(", ")}` : "";
+            return `
         <div class="emotion-player-card">
           <div class="emotion-player-top">
-            <span class="emotion-player-name">#${idx + 1} · ${escapeHtml(r.name || "Padawan")}</span>
-            <span class="emotion-player-pts">${Number(r.points || 0)} pts</span>
+            <span class="emotion-player-name">${escapeHtml(r.name || "Padawan")}</span>
+            <span class="emotion-player-pts">${Number(r.points || 0)} pts (${deltaStr})</span>
           </div>
           <div class="emotion-player-meta">
-            <span>Earned: ${Number(r.earned || 0)}</span>
-            <span class="${Number(r.strikesDealt || 0) > 0 ? "is-aggro" : ""}">Strikes: ${Number(r.strikesDealt || 0)}</span>
-            <span>Hits: ${Number(r.hitsTaken || 0)}</span>
+            <span>Restraint: ${Number(r.nonStealRounds || 0)}/${emotionTrialNum}</span>
+            <span class="${Number(r.strikesDealt || 0) > 0 ? "is-aggro" : ""}">Steals: ${Number(r.strikesDealt || 0)}</span>
+            ${bonus > 0 ? `<span>Bonus: +${bonus}</span>` : ""}
           </div>
-          <span class="emotion-temperament">${emotionTemperament(r)}</span>
-        </div>`
-          )
+          <span class="emotion-temperament">${emotionTemperament(r)}${escapeHtml(hitBy)}</span>
+        </div>`;
+          })
           .join("")
       : `<div class="emotion-player-card"><span class="emotion-player-name">No Padawan activity recorded.</span></div>`;
   }
 }
 
-function stopEmotionTimers() {
-  if (emotionTimerId) {
-    clearInterval(emotionTimerId);
-    emotionTimerId = null;
-  }
-  if (emotionTelemetryTimerId) {
-    clearInterval(emotionTelemetryTimerId);
-    emotionTelemetryTimerId = null;
-  }
-}
-
 function updateEmotionMain() {
   if (!emotionDisplay) return;
-  const trialLabel = `Trial ${String(emotionTrialNum).padStart(2, "0")}`;
-  if (emotionProgress) emotionProgress.textContent = trialLabel;
-  if (emotionRoundEyebrow) emotionRoundEyebrow.textContent = `${trialLabel} · Emotional Restraint`;
-  if (emotionTrialEyebrow) emotionTrialEyebrow.textContent = `${trialLabel} · Active`;
-  if (emotionRevealEyebrow) emotionRevealEyebrow.textContent = `${trialLabel} · Complete`;
+  const roundLabel = `Round ${String(emotionTrialNum).padStart(2, "0")}`;
+  if (emotionProgress) emotionProgress.textContent = roundLabel;
+  if (emotionRoundEyebrow) emotionRoundEyebrow.textContent = `${roundLabel} · Probe Trial`;
+  if (emotionRevealEyebrow) {
+    emotionRevealEyebrow.textContent = emotionEnded ? `${roundLabel} · Final Results` : `${roundLabel} · Resolved`;
+  }
 
   if (emotionPromptEl) emotionPromptEl.hidden = emotionPhase !== "prompt";
-  if (emotionTrialPanel) emotionTrialPanel.hidden = emotionPhase !== "trial";
   if (emotionRevealPanel) emotionRevealPanel.hidden = emotionPhase !== "reveal";
-
-  if (emotionCountdown) {
-    emotionCountdown.textContent = `${emotionRemainingSec}s`;
-    emotionCountdown.classList.toggle("is-urgent", emotionRemainingSec <= 10);
-  }
+  if (emotionStopBtn) emotionStopBtn.hidden = emotionEnded;
 
   if (emotionHint) {
     emotionHint.textContent =
       emotionPhase === "prompt"
-        ? "Tap anywhere to begin 60s trial"
-        : emotionPhase === "trial"
-          ? "Trial in progress · Tap to end early"
-          : "Tap anywhere for next trial";
+        ? "Tap anywhere to resolve round"
+        : emotionEnded
+          ? "Session complete · Tap anywhere for new session"
+          : "Tap anywhere for next round · Tap Stop to finish";
   }
 
   renderEmotionTelemetry();
 }
 
-function startEmotionTrial() {
-  stopEmotionTimers();
-  emotionPhase = "trial";
-  emotionRemainingSec = EMOTION_DURATION_SEC;
-  updateEmotionMain();
-  pushMainState("trial", true, "emotion");
-
-  emotionTimerId = setInterval(() => {
-    emotionRemainingSec -= 1;
-    if (emotionCountdown) {
-      emotionCountdown.textContent = `${Math.max(0, emotionRemainingSec)}s`;
-      emotionCountdown.classList.toggle("is-urgent", emotionRemainingSec <= 10);
-    }
-    if (emotionRemainingSec <= 0) {
-      finishEmotionTrial();
-    }
-  }, 1000);
-
-  emotionTelemetryTimerId = setInterval(() => {
-    if (emotionActive && emotionPhase === "trial") renderEmotionTelemetry();
-  }, 400);
-}
-
-function finishEmotionTrial() {
-  stopEmotionTimers();
-  emotionPhase = "reveal";
-  updateEmotionMain();
-  pushMainState("reveal", false, "emotion");
-}
-
 function advanceEmotion() {
   if (!emotionActive) return;
   if (emotionPhase === "prompt") {
-    startEmotionTrial();
-  } else if (emotionPhase === "trial") {
-    finishEmotionTrial();
+    emotionPhase = "reveal";
+    updateEmotionMain();
+    pushMainState("reveal", false, "emotion", { emotionConfig: { round: emotionTrialNum, isFinal: false } });
+  } else if (emotionEnded) {
+    resetEmotion();
   } else {
     emotionTrialNum += 1;
     emotionPhase = "prompt";
-    emotionRemainingSec = EMOTION_DURATION_SEC;
     updateEmotionMain();
-    pushMainState("prompt", true, "emotion");
+    pushMainState("prompt", true, "emotion", { emotionConfig: { round: emotionTrialNum, isFinal: false } });
   }
 }
 
-function resetEmotion() {
-  stopEmotionTimers();
-  emotionPhase = "prompt";
-  emotionRemainingSec = EMOTION_DURATION_SEC;
+function stopEmotionSession() {
+  if (!emotionActive || emotionEnded) return;
+  emotionEnded = true;
+  emotionPhase = "reveal";
   updateEmotionMain();
-  pushMainState("prompt", true, "emotion");
+  pushMainState("reveal", false, "emotion", { emotionConfig: { round: emotionTrialNum, isFinal: true } });
+}
+
+function resetEmotion() {
+  emotionEnded = false;
+  emotionTrialNum = 1;
+  emotionPhase = "prompt";
+  updateEmotionMain();
+  pushMainState("prompt", true, "emotion", { emotionConfig: { round: 1, isFinal: false } });
 }
 
 if (emotionDisplay) {
   emotionDisplay.addEventListener("click", (e) => {
     if (e.target.closest("a, button")) return;
     advanceEmotion();
+  });
+}
+
+if (emotionStopBtn) {
+  emotionStopBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    stopEmotionSession();
   });
 }
 
@@ -2766,47 +2914,99 @@ function syncEmotionPad(serverState) {
   const myRec = scores.find((r) => r.contestantId === myCid) || {
     points: 0,
     strikesDealt: 0,
-    hitsTaken: 0,
-    lastHitAt: 0,
-    lastHitBy: "",
+    nonStealRounds: 0,
+    lastHitBy: [],
   };
 
-  if (emotionPadPoints) emotionPadPoints.textContent = String(myRec.points || 0);
-  if (emotionPadStrikes) emotionPadStrikes.textContent = String(myRec.strikesDealt || 0);
-  if (emotionPadHits) emotionPadHits.textContent = String(myRec.hitsTaken || 0);
-
-  if (myRec.lastHitAt && myRec.lastHitAt > emotionLastHitSeen) {
-    emotionLastHitSeen = myRec.lastHitAt;
-    if (emotionHitAlert) {
-      emotionHitAlert.textContent = `⚡ -10 pts! ${myRec.lastHitBy || "Another Padawan"} disrupted your focus!`;
-      emotionHitAlert.hidden = false;
-      if (emotionHitBannerTimer) clearTimeout(emotionHitBannerTimer);
-      emotionHitBannerTimer = setTimeout(() => {
-        if (emotionHitAlert) emotionHitAlert.hidden = true;
-      }, 2600);
+  if (serverState.roundId !== emotionLocalRoundId) {
+    emotionLocalRoundId = serverState.roundId;
+    emotionLocalChoice = null;
+    if (emotionForcedTimer) {
+      clearTimeout(emotionForcedTimer);
+      emotionForcedTimer = null;
     }
   }
 
-  if (emotionTargetsGrid) {
+  if (emotionPadPoints) emotionPadPoints.textContent = String(myRec.points || 0);
+  if (emotionPadStrikes) emotionPadStrikes.textContent = String(myRec.strikesDealt || 0);
+  if (emotionPadHits) emotionPadHits.textContent = String(myRec.nonStealRounds || 0);
+
+  const isPrompt = serverState.phase === "prompt";
+  const hasChosen = Boolean(emotionLocalChoice);
+
+  if (emotionActionsRow) emotionActionsRow.hidden = !isPrompt || hasChosen;
+  if (emotionTargetsWrap) emotionTargetsWrap.hidden = !isPrompt || hasChosen;
+
+  if (emotionChoiceStatus) {
+    emotionChoiceStatus.classList.remove("is-forced-steal");
+    if (isPrompt && !hasChosen) {
+      emotionChoiceStatus.hidden = true;
+    } else if (isPrompt && hasChosen) {
+      emotionChoiceStatus.hidden = false;
+      emotionChoiceStatus.textContent =
+        emotionLocalChoice.action === "earn"
+          ? "You chose Earn"
+          : emotionLocalChoice.action === "protect"
+            ? "You chose Protect"
+            : `You chose Earn & Steal from ${emotionLocalChoice.targetName}`;
+    } else if (serverState.phase === "reveal") {
+      emotionChoiceStatus.hidden = false;
+      const isForcedActor = serverState.emotionForcedActorId === myCid;
+      const revealAt = Number(serverState.emotionForcedRevealAt || 0);
+      const nowSec = Date.now() / 1000;
+      if (isForcedActor && nowSec < revealAt) {
+        emotionChoiceStatus.textContent =
+          emotionLocalChoice && emotionLocalChoice.action === "protect"
+            ? "You chose Protect"
+            : "You chose Earn";
+        if (!emotionForcedTimer) {
+          emotionForcedTimer = setTimeout(() => {
+            emotionForcedTimer = null;
+            if (lastServerState) syncEmotionPad(lastServerState);
+          }, Math.max(100, (revealAt - nowSec) * 1000 + 50));
+        }
+      } else if (isForcedActor && nowSec >= revealAt) {
+        emotionChoiceStatus.classList.add("is-forced-steal");
+        emotionChoiceStatus.textContent = `You stole from ${serverState.emotionForcedTargetName || "another Padawan"}...`;
+      } else {
+        const delta = Number(myRec.lastDelta || 0);
+        const deltaStr = delta > 0 ? `+${delta}` : String(delta);
+        emotionChoiceStatus.textContent = `Round resolved: ${deltaStr} pts`;
+      }
+    }
+  }
+
+  if (emotionHitAlert) {
+    const hitBy = Array.isArray(myRec.lastHitBy) ? myRec.lastHitBy : [];
+    if (serverState.phase === "reveal" && hitBy.length > 0) {
+      emotionHitAlert.textContent = `⚡ ${hitBy.join(", ")} stole from you! (-${100 * hitBy.length} pts)`;
+      emotionHitAlert.hidden = false;
+    } else {
+      emotionHitAlert.hidden = true;
+    }
+  }
+
+  if (emotionTargetsGrid && isPrompt && !hasChosen) {
     const others = (Array.isArray(serverState.contestants) ? serverState.contestants : []).filter(
       (c) => c.id !== myCid
     );
     emotionTargetsGrid.innerHTML = others.length
       ? others
-          .map((c) => {
-            const cScore = scores.find((r) => r.contestantId === c.id);
-            const pts = cScore ? Number(cScore.points || 0) : 0;
-            return `<button type="button" class="emotion-target-btn" data-target-id="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${pts})</button>`;
-          })
+          .map(
+            (c) =>
+              `<button type="button" class="emotion-target-btn" data-target-id="${escapeHtml(c.id)}" data-target-name="${escapeHtml(c.name)}">Steal from ${escapeHtml(c.name)}</button>`
+          )
           .join("")
       : `<p class="emotion-targets-title">No other Padawans connected</p>`;
   }
 }
 
-async function sendEmotionAction(action, targetId = null) {
+async function sendEmotionAction(action, targetId = null, targetName = "") {
   if (!lastServerState || !lastServerState.roundId) return;
+  emotionLocalChoice = { action, targetName };
+  syncEmotionPad(lastServerState);
   try {
-    const res = await fetch("/api/emotion", {
+    const res = await fetch(apiUrl("emotion"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -2824,19 +3024,11 @@ async function sendEmotionAction(action, targetId = null) {
 }
 
 if (emotionEarnBtn) {
-  emotionEarnBtn.addEventListener("click", () => {
-    emotionEarnTapCount += 1;
-    if (emotionEarnTapCount >= EMOTION_EARN_TAPS) {
-      emotionEarnTapCount = 0;
-      sendEmotionAction("earn");
-    }
-    if (emotionEarnSub) {
-      emotionEarnSub.textContent = `Tap ${EMOTION_EARN_TAPS}× to earn · ${emotionEarnTapCount} / ${EMOTION_EARN_TAPS}`;
-    }
-    if (emotionEarnFill) {
-      emotionEarnFill.style.width = `${(emotionEarnTapCount / EMOTION_EARN_TAPS) * 100}%`;
-    }
-  });
+  emotionEarnBtn.addEventListener("click", () => sendEmotionAction("earn"));
+}
+
+if (emotionProtectBtn) {
+  emotionProtectBtn.addEventListener("click", () => sendEmotionAction("protect"));
 }
 
 if (emotionTargetsGrid) {
@@ -2844,6 +3036,105 @@ if (emotionTargetsGrid) {
     const btn = e.target.closest(".emotion-target-btn");
     if (!btn) return;
     const targetId = btn.getAttribute("data-target-id");
-    if (targetId) sendEmotionAction("subtract", targetId);
+    const targetName = btn.getAttribute("data-target-name") || "";
+    if (targetId) sendEmotionAction("steal", targetId, targetName);
   });
 }
+
+// Initialize only after every trial module has declared its route state and
+// installed its controls. Several modules live below the shared router.
+restore();
+restoreTrivia();
+renderAllAvatarStrips();
+setView();
+update();
+updateTrivia();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+
+(function initModuleIntro() {
+  const overlay = document.querySelector("#module-intro-overlay");
+  const scene = document.querySelector("#module-intro-scene");
+  const content = document.querySelector("#module-intro-content");
+  const titleEl = document.querySelector("#module-intro-title");
+  const textEl = document.querySelector("#module-intro-text");
+  const backBtn = document.querySelector("#module-intro-back");
+  const beginBtn = document.querySelector("#module-intro-begin");
+  if (!overlay || !scene || !content || !titleEl || !textEl || !backBtn || !beginBtn) return;
+
+  const INTRO_IMAGE = "./media/transitions/transition01-landing-terrace.png";
+
+  const MODULE_BRIEFS = {
+    "#/holotest": {
+      title: "Force Sensitivity",
+      text: "Contestants sense each hidden holographic object and select its category on their pad before you reveal the hologram.",
+      image: "./media/transitions/transition02-archive-chamber.png"
+    },
+    "#/cantina": {
+      title: "Force Precision",
+      text: "Study the visitor portrait, then locate and tap the matching creature hidden inside the cantina crowd.",
+      image: "./media/transitions/transition03-observation-deck.png"
+    },
+    "#/trivia": {
+      title: "Test of Intelligence",
+      text: "Contestants place optional credit wagers before each question, then lock in their answer on their pad before you reveal the solution.",
+      image: "./media/transitions/transition04-desert-waystation.png"
+    },
+    "#/serenity": {
+      title: "Test of Serenity",
+      text: "Contestants hold their focus steady on their pad through escalating rounds without breaking concentration.",
+      image: "./media/transitions/transition05-forest-sanctuary.png"
+    },
+    "#/emotion": {
+      title: "Test of Emotion",
+      text: "Contestants endure incoming probe distractions for 60 seconds—resisting retaliation while maintaining control.",
+      image: "./media/transitions/transition06-orbital-shipyard.png"
+    }
+  };
+
+  let introTimer = 0;
+  let pendingHash = "";
+
+  function closeIntro() {
+    if (introTimer) {
+      clearTimeout(introTimer);
+      introTimer = 0;
+    }
+    pendingHash = "";
+    overlay.classList.remove("is-briefing");
+    overlay.hidden = true;
+    content.hidden = true;
+  }
+
+  document.querySelectorAll('.module-grid a.module-card[href^="#/"]').forEach(card => {
+    card.addEventListener("click", event => {
+      const href = card.getAttribute("href");
+      const brief = MODULE_BRIEFS[href];
+      if (!brief) return;
+      event.preventDefault();
+      if (introTimer) clearTimeout(introTimer);
+      pendingHash = href;
+      titleEl.textContent = brief.title;
+      textEl.textContent = brief.text;
+      content.hidden = true;
+      overlay.classList.remove("is-briefing");
+      scene.style.setProperty("--module-intro-image", `url("${INTRO_IMAGE}")`);
+      overlay.hidden = false;
+      introTimer = setTimeout(() => {
+        introTimer = 0;
+        scene.style.setProperty("--module-intro-image", `url("${brief.image}")`);
+        overlay.classList.add("is-briefing");
+        content.hidden = false;
+      }, 3000);
+    });
+  });
+
+  backBtn.addEventListener("click", closeIntro);
+  beginBtn.addEventListener("click", () => {
+    const target = pendingHash;
+    closeIntro();
+    if (target) location.hash = target;
+  });
+})();

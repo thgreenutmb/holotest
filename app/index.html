@@ -13,6 +13,8 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" href="./icon-192.png">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./celebrations.css">
+<link rel="stylesheet" href="./legibility.css">
 </head>
 <body>
 <main class="device" id="device" aria-label="Jedi training archive">
@@ -26,7 +28,6 @@
       <div class="archive-mark" aria-hidden="true"><span></span><i></i><span></span></div>
       <p class="eyebrow">Jedi training network</p>
       <h1 id="archive-title">Evaluation Suite</h1>
-      <p class="intro">Select a training module to begin.</p>
       <div class="launcher-actions">
         <a class="launcher-action-link launcher-action-primary" href="#/scoreboard" id="launcher-scoreboard-link">
           <span>Scoreboard</span>
@@ -41,7 +42,7 @@
         <span class="module-number">01</span>
         <span class="module-glyph glyph-holotest" aria-hidden="true"><i></i></span>
         <span class="module-copy">
-          <strong>Padawan Identification</strong>
+          <strong>Force Sensitivity</strong>
           <small>Holographic recognition trial · 20 objects</small>
         </span>
         <span class="module-status"><i></i> Ready</span>
@@ -52,7 +53,7 @@
         <span class="module-number">02</span>
         <span class="module-glyph glyph-creature" aria-hidden="true"><i></i></span>
         <span class="module-copy">
-          <strong>Cantina Search</strong>
+          <strong>Force Precision</strong>
           <small>Visual identification trial · 1 hidden visitor</small>
         </span>
         <span class="module-status"><i></i> Ready</span>
@@ -63,7 +64,7 @@
         <span class="module-number">03</span>
         <span class="module-glyph glyph-trivia" aria-hidden="true"><i></i></span>
         <span class="module-copy">
-          <strong>Test of Knowledge</strong>
+          <strong>Test of Intelligence</strong>
           <small>4 difficulty tiers · wagering · 40 questions</small>
         </span>
         <span class="module-status"><i></i> Ready</span>
@@ -92,12 +93,19 @@
         <span class="module-enter" aria-hidden="true">Enter →</span>
       </a>
     </nav>
+  </section>
 
-    <footer class="launcher-footer">
-      <span><i class="status-light"></i> Archive online</span>
-      <a class="footer-link" href="#/contestant">Contestant pad →</a>
-      <span id="app-version"></span>
-    </footer>
+  <section class="module-intro-overlay" id="module-intro-overlay" hidden aria-live="polite" aria-label="Module briefing">
+    <div class="module-intro-scene" id="module-intro-scene" aria-hidden="true"></div>
+    <div class="module-intro-content" id="module-intro-content" hidden>
+      <p class="eyebrow" id="module-intro-eyebrow">Trial Briefing</p>
+      <h2 class="module-intro-title" id="module-intro-title"></h2>
+      <p class="module-intro-text" id="module-intro-text"></p>
+      <div class="module-intro-actions">
+        <button type="button" class="archive-btn" id="module-intro-back">Back</button>
+        <button type="button" class="archive-btn archive-btn-primary archive-btn-lg" id="module-intro-begin">Begin Trial →</button>
+      </div>
+    </div>
   </section>
 
   <section class="onboarding" id="onboarding" hidden aria-labelledby="onboarding-title">
@@ -106,29 +114,18 @@
       <div class="archive-mark" aria-hidden="true"><span></span><i></i><span></span></div>
       <p class="eyebrow">Session onboarding</p>
       <h1 id="onboarding-title">Enroll Students</h1>
-      <p class="intro">Students can scan the QR code to join from their phone or iPad, or you can add them here.</p>
+      <p class="intro">Students enroll themselves from their contestant iPad by choosing an avatar.</p>
     </header>
 
     <div class="onboarding-grid">
       <div class="onboarding-panel">
-        <form class="roster-form" id="onboarding-form" autocomplete="off">
-          <label class="sr-only" for="onboarding-name">Student name</label>
-          <input id="onboarding-name" class="archive-input" type="text" maxlength="32" placeholder="Enter student name..." enterkeyhint="done" required>
-          <button type="submit" class="archive-btn archive-btn-primary">Add student</button>
-        </form>
-
-        <div class="avatar-picker-wrap">
-          <span class="avatar-picker-label">Choose avatar</span>
-          <div class="avatar-strip" id="onboarding-avatar-strip" role="radiogroup" aria-label="Choose student avatar"></div>
-        </div>
-
         <div class="roster-header">
           <span>Enrolled students</span>
           <span id="onboarding-count">0 enrolled</span>
         </div>
 
         <ul class="roster-list" id="onboarding-roster" aria-live="polite"></ul>
-        <p class="roster-empty" id="onboarding-empty">No students yet. Have students scan the QR code or add names above.</p>
+        <p class="roster-empty" id="onboarding-empty">No students yet. Have each player open the contestant pad and choose an avatar.</p>
 
         <div class="onboarding-actions">
           <button type="button" class="archive-btn archive-btn-primary archive-btn-lg" id="onboarding-continue" disabled>Enter Evaluation Suite →</button>
@@ -157,7 +154,7 @@
         <div><small>Jedi training standings · 100 credits / match</small><strong id="scoreboard-title">Scoreboard</strong></div>
       </div>
       <div class="scoreboard-top-actions">
-        <a class="archive-link archive-link-gold" href="#/onboarding">Enroll students</a>
+        <button type="button" class="archive-link archive-link-gold" id="group-portrait-open">Group portrait</button>
         <a class="archive-link archive-link-gold" href="#/" aria-label="Return to evaluation suite">Suite</a>
       </div>
     </header>
@@ -166,17 +163,8 @@
       <div class="scoreboard-list" id="scoreboard-list" aria-live="polite"></div>
       <div class="scoreboard-empty" id="scoreboard-empty" hidden>
         <p>No students enrolled yet.</p>
-        <a class="archive-btn archive-btn-primary" href="#/onboarding">Enroll students</a>
       </div>
     </div>
-
-    <footer class="scoreboard-footer">
-      <span class="scoreboard-note" id="scoreboard-sync-note">Auto-awards +100 credits on Padawan Identification and Test of Knowledge reveals.</span>
-      <div class="scoreboard-footer-actions">
-        <button type="button" class="archive-btn" id="scoreboard-reset-credits">Reset credits</button>
-        <button type="button" class="archive-btn archive-btn-danger" id="scoreboard-clear-roster">New session</button>
-      </div>
-    </footer>
   </section>
 
   <section class="display is-prompt" id="display" hidden aria-label="Padawan holographic recognition test">
@@ -255,7 +243,7 @@
   <section class="contestant-pad" id="contestant-pad" hidden aria-label="Contestant response pad">
     <div class="screen-effects"></div>
     <header class="top">
-      <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>PADAWAN INPUT</span></div>
+      <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>ENROLLMENT</span></div>
       <div class="top-actions">
         <div class="contestant-badge" id="contestant-badge" hidden>
           <img id="contestant-badge-avatar" class="badge-avatar" alt="" hidden>
@@ -263,20 +251,31 @@
           <strong id="contestant-badge-credits">0 CR</strong>
           <button type="button" class="contestant-switch" id="contestant-switch" aria-label="Change student name">Edit</button>
         </div>
-        <a class="archive-link" href="#/" aria-label="Return to training archive">Archive</a>
         <div class="signal"><span class="light" id="contestant-light"></span> <span id="contestant-link-status">Linked</span></div>
       </div>
     </header>
     <div class="contestant-stage">
+      <div class="contestant-title-screen" id="contestant-title-screen" hidden>
+        <div class="contestant-title-media">
+          <img id="contestant-title-img" class="contestant-title-img" src="media/contestant-title.png" alt="Jedi Evaluation Suite" hidden>
+          <div class="contestant-title-placeholder" id="contestant-title-placeholder" aria-hidden="true">
+            <span class="prompt-reticle"><i></i></span>
+            <span class="contestant-title-placeholder-label">Title artwork pending</span>
+          </div>
+        </div>
+        <p class="contestant-heading">Jedi Evaluation Suite</p>
+        <p class="contestant-sub">Padawan identification and training terminal.</p>
+        <button type="button" class="archive-btn archive-btn-primary archive-btn-lg contestant-title-btn" id="contestant-enter-enroll">Enroll →</button>
+      </div>
       <form class="contestant-join" id="contestant-join" autocomplete="off">
         <span class="prompt-reticle" aria-hidden="true"><i></i></span>
         <p class="contestant-heading">Identify Yourself</p>
-        <p class="contestant-sub">Pick an avatar and type your name to join.</p>
+        <p class="contestant-sub">Choose your avatar. Your name will be filled in automatically.</p>
         <div class="avatar-strip avatar-strip-pad" id="pad-avatar-strip" role="radiogroup" aria-label="Choose your avatar"></div>
         <div class="contestant-join-row">
           <label class="sr-only" for="contestant-name-input">Your name</label>
-          <input id="contestant-name-input" class="pad-input" type="text" maxlength="32" placeholder="Enter your name..." enterkeyhint="go" required>
-          <button type="submit" class="pad-join-btn">Join</button>
+          <input id="contestant-name-input" class="pad-input" type="text" maxlength="32" placeholder="Choose an avatar above" readonly required>
+          <button type="submit" class="pad-join-btn">Enroll</button>
         </div>
         <p class="contestant-join-error" id="contestant-join-error" role="alert" hidden></p>
       </form>
@@ -344,22 +343,28 @@
             <strong id="emotion-pad-points">0</strong>
           </div>
           <div class="emotion-pad-stat">
-            <span>Strikes Dealt</span>
+            <span>Steals</span>
             <strong id="emotion-pad-strikes">0</strong>
           </div>
           <div class="emotion-pad-stat">
-            <span>Hits Taken</span>
+            <span>Restraint</span>
             <strong id="emotion-pad-hits">0</strong>
           </div>
         </div>
         <div class="emotion-hit-alert" id="emotion-hit-alert" hidden></div>
-        <button type="button" class="emotion-earn-btn" id="emotion-earn-btn">
-          <span class="emotion-earn-label">Channel Focus (+10)</span>
-          <span class="emotion-earn-sub" id="emotion-earn-sub">Tap 5× to earn · 0 / 5</span>
-          <span class="emotion-earn-bar"><i id="emotion-earn-fill"></i></span>
-        </button>
-        <div class="emotion-targets-wrap">
-          <p class="emotion-targets-title">Disrupt Opponent (-10 pts · no gain to you)</p>
+        <div class="emotion-choice-status" id="emotion-choice-status" hidden></div>
+        <div class="emotion-actions-row" id="emotion-actions-row">
+          <button type="button" class="emotion-earn-btn" id="emotion-earn-btn">
+            <span class="emotion-earn-label">Earn (+100)</span>
+            <span class="emotion-earn-sub">Gain 100 if nobody steals</span>
+          </button>
+          <button type="button" class="emotion-protect-btn" id="emotion-protect-btn">
+            <span class="emotion-earn-label">Protect (0)</span>
+            <span class="emotion-earn-sub">Block all steals this round</span>
+          </button>
+        </div>
+        <div class="emotion-targets-wrap" id="emotion-targets-wrap">
+          <p class="emotion-targets-title">Earn &amp; Steal (+200 if target didn't protect)</p>
           <div class="emotion-targets-grid" id="emotion-targets-grid"></div>
         </div>
       </div>
@@ -464,10 +469,10 @@
   <section class="display emotion-display is-prompt" id="emotion-display" hidden aria-label="Test of Emotion">
     <div class="holo-stage emotion-stage">
       <div class="selection-prompt" id="emotion-prompt">
-        <p class="trivia-eyebrow" id="emotion-round-eyebrow">Trial 01 · Emotional Restraint</p>
+        <p class="trivia-eyebrow" id="emotion-round-eyebrow">Round 01 / 05 · Probe Trial</p>
         <span class="selection-title">Test of Emotion</span>
-        <p class="trivia-wager-sub">Channel focus to build points—or yield to retaliation.</p>
-        <p class="response-counter" id="emotion-ready-counter">Tap anywhere to begin 60s trial</p>
+        <p class="trivia-wager-sub">Choose Earn (+100), Protect (0), or Earn &amp; Steal (+200).</p>
+        <p class="response-counter" id="emotion-ready-counter">Responses · 0</p>
       </div>
 
       <div class="emotion-trial-panel" id="emotion-trial-panel" hidden>
@@ -485,10 +490,10 @@
       <div class="emotion-reveal-panel" id="emotion-reveal-panel" hidden>
         <div class="emotion-trial-header">
           <div>
-            <p class="trivia-eyebrow" id="emotion-reveal-eyebrow">Trial 01 · Complete</p>
+            <p class="trivia-eyebrow" id="emotion-reveal-eyebrow">Round 01 / 05 · Resolved</p>
             <h2 class="serenity-panel-title">Emotional Profile</h2>
           </div>
-          <span class="emotion-award-note">+100 / +50 credits awarded</span>
+          <span class="emotion-award-note" id="emotion-award-note">+50/round restraint bonus at end</span>
         </div>
         <div class="emotion-reveal-list" id="emotion-reveal-list"></div>
       </div>
@@ -499,6 +504,7 @@
         <a class="archive-link" href="#/" aria-label="Back to Training Archive">← Archive</a>
         <a class="archive-link" href="#/scoreboard" aria-label="Open scoreboard">Scoreboard</a>
         <span class="title">Test of Emotion</span>
+        <button type="button" id="emotion-stop" class="archive-link" aria-label="Stop and score session">Stop</button>
         <button type="button" id="emotion-reset" class="reset-btn" aria-label="Reset trial" title="Reset trial (R)">↻</button>
       </div>
       <div class="hud-bottom">
@@ -509,7 +515,59 @@
   </section>
 
 </main>
+
+<section class="avatar-preview" id="avatar-preview" hidden aria-modal="true" role="dialog" aria-labelledby="avatar-preview-title">
+  <div class="avatar-preview-media">
+    <video id="avatar-preview-video" muted playsinline webkit-playsinline preload="metadata" hidden></video>
+    <img id="avatar-preview-image" alt="" hidden>
+    <div class="result-scanlines" aria-hidden="true"></div>
+  </div>
+  <div class="avatar-preview-copy">
+    <span>Avatar preview</span>
+    <strong id="avatar-preview-title">Choose your identity</strong>
+  </div>
+  <div class="avatar-preview-actions">
+    <button type="button" class="archive-btn" id="avatar-preview-back">Back</button>
+    <button type="button" class="archive-btn archive-btn-primary" id="avatar-preview-choose">Choose this avatar</button>
+  </div>
+</section>
+
+<section class="result-stage" id="result-stage" hidden aria-live="assertive" aria-label="Round result">
+  <div class="result-media" aria-hidden="true">
+    <video id="result-video" muted playsinline webkit-playsinline preload="metadata" hidden></video>
+    <img id="result-image" alt="" hidden>
+    <div class="result-scanlines"></div>
+  </div>
+  <div class="result-copy">
+    <span id="result-kicker">Round winner</span>
+    <strong id="result-name"></strong>
+    <div class="result-scoreline">
+      <b id="result-delta"></b>
+      <em id="result-streak"></em>
+    </div>
+    <p id="result-detail"></p>
+  </div>
+  <button type="button" class="result-skip" id="result-skip" aria-label="Dismiss winner intro">Skip</button>
+</section>
+
+<section class="group-portrait-modal" id="group-portrait-modal" hidden aria-labelledby="group-portrait-title">
+  <div class="group-portrait-panel">
+    <header>
+      <div>
+        <p class="eyebrow">Current enrolled roster</p>
+        <h2 id="group-portrait-title">Group portrait</h2>
+      </div>
+      <button type="button" class="archive-link" id="group-portrait-close">Close</button>
+    </header>
+    <canvas id="group-portrait-canvas" width="1920" height="1080" aria-label="Group portrait assembled from the contestants' selected avatars"></canvas>
+    <footer>
+      <p>Built from the avatars selected by the current roster.</p>
+      <button type="button" class="archive-btn archive-btn-primary" id="group-portrait-download">Download PNG</button>
+    </footer>
+  </div>
+</section>
 <script src="./catalog.js"></script>
 <script src="./trivia.js"></script>
+<script src="./celebrations.js"></script>
 <script src="./app.js"></script>
 </body></html>

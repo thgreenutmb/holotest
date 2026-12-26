@@ -1,14 +1,22 @@
 "use strict";
 importScripts("./catalog.js");
 
-const CACHE = "holotest-v14";
+const CACHE = "holotest-v34";
+const AVATAR_IDS = ["jake01", "jake02", "lauren01", "lauren02", "tim01", "tim02", "gaylynn01", "gaylynn02", "hazel01", "hazel02"];
+const AVATAR_VIDEO_IDS = ["jake01", "jake02", "lauren02", "tim01", "gaylynn01", "gaylynn02", "hazel01", "hazel02"];
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
+  "./celebrations.css",
+  "./legibility.css",
   "./catalog.js",
   "./trivia.js",
   "./app.js",
+  "./celebrations.js",
+  "./sandbox.html",
+  "./sandbox.css",
+  "./sandbox.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
@@ -16,9 +24,19 @@ const CORE_ASSETS = [
   "./media/cantina/cantina-search.png",
   "./media/cantina/cantina-balcony.png",
   "./media/cantina/cantina-alcove.png",
+  "./media/transitions/transition01-landing-terrace.png",
+  "./media/transitions/transition02-archive-chamber.png",
+  "./media/transitions/transition03-observation-deck.png",
+  "./media/transitions/transition04-desert-waystation.png",
+  "./media/transitions/transition05-forest-sanctuary.png",
+  "./media/transitions/transition06-orbital-shipyard.png",
+  ...AVATAR_IDS.map(id => "./media/avatars/" + id + ".png"),
   ...self.HOLO_CATALOG.ids.map(id => "./media/stills/" + id + ".png")
 ];
-const VIDEO_ASSETS = self.HOLO_CATALOG.videos.map(id => "./media/videos/" + id + ".mp4");
+const VIDEO_ASSETS = [
+  ...self.HOLO_CATALOG.videos.map(id => "./media/videos/" + id + ".mp4"),
+  ...AVATAR_VIDEO_IDS.map(id => "./media/avatar-videos/" + id + ".mp4")
+];
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -86,7 +104,7 @@ async function handleRangeRequest(request) {
 
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (event.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/sandbox-api/")) return;
 
   if (event.request.headers.has("range")) {
     event.respondWith(handleRangeRequest(event.request));

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#050908">
+  <title>Four-iPad Sandbox · Holotest</title>
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./sandbox.css">
+</head>
+<body>
+  <main class="sandbox-shell">
+    <header class="sandbox-bar">
+      <div class="sandbox-title">
+        <span class="sandbox-mark" aria-hidden="true"><i></i></span>
+        <div>
+          <p>Live isolated test bench</p>
+          <h1>Four-iPad Sandbox</h1>
+        </div>
+      </div>
+
+      <nav class="route-switcher" aria-label="Main iPad view">
+        <button type="button" data-route="onboarding" aria-pressed="true">Onboarding</button>
+        <button type="button" data-route="holotest">Identification</button>
+        <button type="button" data-route="trivia">Knowledge</button>
+        <button type="button" data-route="scoreboard">Scoreboard</button>
+        <button type="button" data-route="launcher">Suite</button>
+      </nav>
+
+      <div class="sandbox-actions">
+        <span class="sandbox-status" id="sandbox-status"><i></i> Connecting</span>
+        <button type="button" id="sandbox-reset">Reset demo</button>
+        <a href="./" target="_blank">Open app</a>
+      </div>
+    </header>
+
+    <section class="lab-grid" aria-label="Synchronized iPad sandbox">
+      <article class="ipad-panel main-ipad">
+        <header>
+          <div><span>Main iPad</span><small>Instructor controls</small></div>
+          <span class="panel-state" id="main-state">Onboarding · Empty roster</span>
+        </header>
+        <div class="ipad-frame">
+          <div class="camera" aria-hidden="true"></div>
+          <div class="screen-stage">
+            <div class="virtual-screen">
+              <iframe id="main-frame" title="Main instructor iPad" data-src="./?sandbox=1&amp;sandboxRole=main"></iframe>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <section class="contestant-stack" aria-label="Contestant iPads">
+        <article class="ipad-panel contestant-ipad">
+          <header><div><span>Contestant 1</span><small>Join and choose an avatar</small></div><span class="pad-online">Ready</span></header>
+          <div class="ipad-frame">
+            <div class="camera" aria-hidden="true"></div>
+            <div class="screen-stage"><div class="virtual-screen">
+              <iframe title="Contestant iPad one" data-src="./?sandbox=1&amp;sandboxClient=sandbox-pad-1#/contestant"></iframe>
+            </div></div>
+          </div>
+        </article>
+
+        <article class="ipad-panel contestant-ipad">
+          <header><div><span>Contestant 2</span><small>Join and choose an avatar</small></div><span class="pad-online">Ready</span></header>
+          <div class="ipad-frame">
+            <div class="camera" aria-hidden="true"></div>
+            <div class="screen-stage"><div class="virtual-screen">
+              <iframe title="Contestant iPad two" data-src="./?sandbox=1&amp;sandboxClient=sandbox-pad-2#/contestant"></iframe>
+            </div></div>
+          </div>
+        </article>
+
+        <article class="ipad-panel contestant-ipad">
+          <header><div><span>Contestant 3</span><small>Join and choose an avatar</small></div><span class="pad-online">Ready</span></header>
+          <div class="ipad-frame">
+            <div class="camera" aria-hidden="true"></div>
+            <div class="screen-stage"><div class="virtual-screen">
+              <iframe title="Contestant iPad three" data-src="./?sandbox=1&amp;sandboxClient=sandbox-pad-3#/contestant"></iframe>
+            </div></div>
+          </div>
+        </article>
+      </section>
+    </section>
+
+    <footer class="sandbox-footer">
+      <span>This sandbox uses a separate session. Your real roster and scores are untouched.</span>
+      <span>Holotest suite v0.13.10</span>
+    </footer>
+  </main>
+  <script src="./sandbox.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+Create one silent 5-second 16:9 image-to-video victory stinger using the uploaded jake01.png as the only character and design reference.
+
+IDENTITY LOCK
+Preserve Jake's exact recognizable face, broad dark beard, short dark hair, turquoise-blue skin, darker facial markings, amber eyes, swept brow ridges, fin-like ears, clothing, and proportions. The ear fins and brow ridges are permanent anatomy and must remain identical from frame to frame. Do not make him more human, add animal traits, change his age, change his teeth, alter his costume, or morph his face.
+
+ACTION AND TIMING
+Begin with the same spacecraft interior extended naturally into a 16:9 frame and Jake completely outside the left edge. During 0.0–1.0 seconds, Jake slides energetically into view from the left, already leaning toward the camera. During 1.0–3.7 seconds, his face fills most of the frame as he gives a smug, delighted laugh: mouth opens naturally, eyes narrow with playful confidence, and his head bobs up and down twice with a slight backward tilt. Keep the movement bold but believable, with realistic beard, skin, and ear-fin motion. During 3.7–5.0 seconds, he settles into a broad victorious grin, raises one eyebrow, and holds direct eye contact with the camera.
+
+CAMERA AND FRAMING
+Use one uninterrupted shot. The camera makes only a subtle push-in after he enters. Finish on a close-up with his entire face, hair, beard, and both ear fins visible; do not crop anatomical features. Extend the existing environment at the sides without stretching the source image.
+
+STYLE AND RESTRICTIONS
+Keep the source portrait's cinematic realism, lighting, color, texture, and shallow depth of field. No cuts, text, captions, logos, confetti, weapons, extra people, added limbs, scenery changes, flashes, or camera shake. No dialogue, music, sound effects, or audio track. This is a short triumphant reaction, not a seamless loop.

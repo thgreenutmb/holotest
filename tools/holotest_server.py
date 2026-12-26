@@ -24,6 +24,10 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 APP_DIR = ROOT / "app"
+AVATAR_CHOICES_PATH = APP_DIR / "media" / "avatars" / "choices.json"
+AVATAR_PROMPTS_DIR = ROOT / "tools" / "prompts" / "avatar-transitions"
+AVATAR_VIDEOS_DIR = APP_DIR / "media" / "avatar-videos"
+AVATAR_VIDEO_MANIFEST = AVATAR_VIDEOS_DIR / "manifest.json"
 HOLOTEST_CHOICES = ("Speeder", "Stormtrooper", "Saber", "Starfighter")
 VALID_MODES = ("idle", "holotest", "trivia", "serenity", "emotion")
 ITEM_PREFIX_TO_CHOICE = {
@@ -61,10 +65,17 @@ class SessionHub:
         self.emotion_config: dict = {}
         self.emotion_scores: dict[str, dict] = {}
         self.emotion_events: list[dict] = []
+        self.emotion_choices: dict[str, dict] = {}
+        self.emotion_no_steal_streak: int = 0
+        self.emotion_forced_reveal_at: float = 0.0
+        self.emotion_forced_actor_id: str = ""
+        self.emotion_forced_target_name: str = ""
         self.contestants: dict[str, dict] = {}  # contestantId -> record
         self.client_links: dict[str, str] = {}  # clientId -> contestantId
         self._next_contestant_num: int = 1
         self.onboarding_complete: bool = False
+        self.avatar_events: list[dict] = []
+        self._next_avatar_event_id: int = 1
         self.updated_at: float = time.time()
 
     def snapshot(self, client_id: str | None = None) -> dict:
@@ -111,6 +122,7 @@ class SessionHub:
             "responseCount": len(self.responses),
             "wagerCount": len(self.wager_locked),
             "activeBetsCount": sum(1 for v in self.wagers.values() if v > 0),
+            "wagers": {k: v for k, v in self.wagers.items() if v > 0},
             "leaderBetPlaced": self._leader_bet_placed_locked(),
             "serenityConfig": dict(self.serenity_config),
             "serenityCount": len(self.serenity_results),
@@ -121,8 +133,14 @@ class SessionHub:
                 key=lambda r: (-int(r.get("points", 0)), int(r.get("strikesDealt", 0)), str(r.get("name", "")).lower()),
             ) if self.mode == "emotion" else [],
             "emotionEvents": list(self.emotion_events[-10:]) if self.mode == "emotion" else [],
+            "emotionChoiceCount": len(self.emotion_choices) if self.mode == "emotion" else 0,
+            "emotionNoStealStreak": self.emotion_no_steal_streak if self.mode == "emotion" else 0,
+            "emotionForcedRevealAt": self.emotion_forced_reveal_at if self.mode == "emotion" else 0.0,
+            "emotionForcedActorId": self.emotion_forced_actor_id if self.mode == "emotion" else "",
+            "emotionForcedTargetName": self.emotion_forced_target_name if self.mode == "emotion" else "",
             "onboardingComplete": self.onboarding_complete,
             "contestants": self._sorted_contestants_locked(),
+            "avatarEvents": [dict(event) for event in self.avatar_events[-50:]],
             "updatedAt": self.updated_at,
         }
         if client_id:
@@ -151,6 +169,12 @@ class SessionHub:
             "avatar": avatar,
             "credits": 0,
             "correct": 0,
+            "streak": 0,
+            "bestStreak": 0,
+            "lastDelta": 0,
+            "lastResult": "",
+            "lastWager": 0,
+            "resultRoundId": 0,
             "joinedAt": time.time(),
             "source": source,
         }
@@ -208,6 +232,27 @@ class SessionHub:
             self._broadcast_locked(self._snapshot_locked())
             return dict(record), self._snapshot_locked(client_id)
 
+    def announce_avatar(self, client_id: str) -> dict:
+        if not client_id or len(client_id) > 128:
+            raise ValueError("Invalid clientId")
+        with self._lock:
+            contestant_id = self.client_links.get(client_id)
+            record = self.contestants.get(contestant_id or "")
+            if record is None or not record.get("avatar"):
+                raise ValueError("Contestant avatar not found")
+            event = {
+                "id": self._next_avatar_event_id,
+                "contestant": dict(record),
+                "createdAt": time.time(),
+            }
+            self._next_avatar_event_id += 1
+            self.avatar_events.append(event)
+            self.avatar_events = self.avatar_events[-50:]
+            self.updated_at = time.time()
+            snap = self._snapshot_locked(client_id)
+            self._broadcast_locked(self._snapshot_locked())
+            return snap
+
     def remove_contestant(self, contestant_id: str) -> dict:
         with self._lock:
             if contestant_id in self.contestants:
@@ -225,13 +270,18 @@ class SessionHub:
             return self._snapshot_locked()
 
     def adjust_credits(self, contestant_id: str, delta: int) -> dict:
-        if not isinstance(delta, int) or abs(delta) > 100000:
+        if isinstance(delta, bool) or not isinstance(delta, int) or abs(delta) > 100000:
             raise ValueError("Invalid credit delta")
         with self._lock:
             record = self.contestants.get(contestant_id)
             if record is None:
                 raise ValueError("Contestant not found")
+            before = record["credits"]
             record["credits"] = max(0, record["credits"] + delta)
+            record["lastDelta"] = record["credits"] - before
+            record["lastResult"] = "manual"
+            record["lastWager"] = 0
+            record["resultRoundId"] = 0
             self.updated_at = time.time()
             snap = self._snapshot_locked()
             self._broadcast_locked(snap)
@@ -242,6 +292,12 @@ class SessionHub:
             for record in self.contestants.values():
                 record["credits"] = 0
                 record["correct"] = 0
+                record["streak"] = 0
+                record["bestStreak"] = 0
+                record["lastDelta"] = 0
+                record["lastResult"] = ""
+                record["lastWager"] = 0
+                record["resultRoundId"] = 0
             self.updated_at = time.time()
             snap = self._snapshot_locked()
             self._broadcast_locked(snap)
@@ -255,6 +311,7 @@ class SessionHub:
             self.wagers.clear()
             self.wager_locked.clear()
             self.onboarding_complete = False
+            self.avatar_events.clear()
             self.updated_at = time.time()
             snap = self._snapshot_locked()
             self._broadcast_locked(snap)
@@ -280,7 +337,7 @@ class SessionHub:
         serenity_config: dict | None = None,
         emotion_config: dict | None = None,
     ) -> dict:
-        if phase not in ("idle", "wager", "prompt", "trial", "reveal"):
+        if phase not in ("idle", "intro", "wager", "prompt", "trial", "reveal"):
             raise ValueError(f"Invalid phase: {phase}")
         target_mode = mode if mode is not None else ("idle" if phase == "idle" else "holotest")
         if target_mode not in VALID_MODES:
@@ -297,7 +354,7 @@ class SessionHub:
         with self._lock:
             mode_changed = target_mode != self.mode and target_mode != "idle"
             entering_prompt_from_wager = (
-                target_mode == "trivia" and self.mode == "trivia" and self.phase == "wager" and phase == "prompt"
+                target_mode in ("trivia", "holotest") and self.mode == target_mode and self.phase == "wager" and phase == "prompt"
             )
             choices_changed = (
                 not entering_prompt_from_wager
@@ -306,20 +363,30 @@ class SessionHub:
             )
             new_round = reset or mode_changed or choices_changed or (round_id is not None and round_id != self.round_id)
             if target_mode == "emotion" and (new_round or phase == "prompt"):
-                self.emotion_events.clear()
-                self.emotion_scores = {
-                    cid: {
-                        "contestantId": cid,
-                        "name": rec["name"],
-                        "points": 0,
-                        "earned": 0,
-                        "strikesDealt": 0,
-                        "hitsTaken": 0,
-                        "lastHitAt": 0.0,
-                        "lastHitBy": "",
+                self.emotion_choices.clear()
+                self.emotion_forced_reveal_at = 0.0
+                self.emotion_forced_actor_id = ""
+                self.emotion_forced_target_name = ""
+                if reset or mode_changed or not self.emotion_scores:
+                    self.emotion_events.clear()
+                    self.emotion_no_steal_streak = 0
+                    self.emotion_scores = {
+                        cid: {
+                            "contestantId": cid,
+                            "name": rec["name"],
+                            "points": 0,
+                            "earned": 0,
+                            "strikesDealt": 0,
+                            "hitsTaken": 0,
+                            "nonStealRounds": 0,
+                            "bonusPoints": 0,
+                            "lastDelta": 0,
+                            "lastAction": "",
+                            "lastTargetName": "",
+                            "lastHitBy": [],
+                        }
+                        for cid, rec in self.contestants.items()
                     }
-                    for cid, rec in self.contestants.items()
-                }
             if new_round:
                 if round_id is not None and round_id > self.round_id:
                     self.round_id = round_id
@@ -335,6 +402,8 @@ class SessionHub:
 
             if target_mode == "serenity" and isinstance(serenity_config, dict):
                 self.serenity_config = dict(serenity_config)
+            if target_mode == "emotion" and isinstance(emotion_config, dict):
+                self.emotion_config = dict(emotion_config)
 
             if phase == "reveal" and self.scored_round_id != self.round_id:
                 if target_mode == "serenity":
@@ -353,23 +422,27 @@ class SessionHub:
                         award = prizes[idx] if idx < len(prizes) else 0
                         res["rank"] = idx + 1
                         res["awarded"] = award
-                        if award > 0 and responder_key in self.contestants:
-                            self.contestants[responder_key]["credits"] += award
+                        if responder_key in self.contestants:
+                            record = self.contestants[responder_key]
+                            if award > 0:
+                                record["credits"] += award
+                                record["lastDelta"] = award
+                                record["lastResult"] = "serenity"
+                            else:
+                                record["lastDelta"] = 0
+                                record["lastResult"] = "miss"
+                            record["lastWager"] = 0
+                            record["resultRoundId"] = self.round_id
+                    ranked_keys = {k for k, _ in ranked}
+                    for cid, record in self.contestants.items():
+                        if cid not in ranked_keys:
+                            record["lastDelta"] = 0
+                            record["lastResult"] = "miss"
+                            record["lastWager"] = 0
+                            record["resultRoundId"] = self.round_id
                 elif target_mode == "emotion":
                     self.scored_round_id = self.round_id
-                    ranked = sorted(
-                        self.emotion_scores.values(),
-                        key=lambda r: (-int(r.get("points", 0)), int(r.get("strikesDealt", 0)), str(r.get("name", "")).lower()),
-                    )
-                    prizes = (100, 50)
-                    for idx, rec in enumerate(ranked):
-                        if idx >= len(prizes) or int(rec.get("points", 0)) <= 0:
-                            break
-                        cid = rec.get("contestantId")
-                        if cid and cid in self.contestants:
-                            self.contestants[cid]["credits"] += prizes[idx]
-                            if idx == 0:
-                                self.contestants[responder_key]["correct"] += 1
+                    self._resolve_emotion_round_locked()
                 else:
                     resolved_correct = (
                         correct_choice.strip()
@@ -383,15 +456,48 @@ class SessionHub:
                                 bet = max(0, int(self.wagers.get(cid, 0)))
                                 choice = self.responses.get(cid)
                                 if choice == resolved_correct:
-                                    record["credits"] += CORRECT_CREDITS + bet
+                                    award = CORRECT_CREDITS + bet
+                                    record["credits"] += award
                                     record["correct"] += 1
+                                    record["streak"] = int(record.get("streak", 0)) + 1
+                                    record["bestStreak"] = max(int(record.get("bestStreak", 0)), record["streak"])
+                                    record["lastDelta"] = award
+                                    record["lastResult"] = "wager-win" if bet > 0 else "correct"
+                                    record["lastWager"] = bet
+                                    record["resultRoundId"] = self.round_id
                                 elif bet > 0:
-                                    record["credits"] = max(0, record["credits"] - bet)
+                                    before = record["credits"]
+                                    record["credits"] = max(0, before - bet)
+                                    record["streak"] = 0
+                                    record["lastDelta"] = record["credits"] - before
+                                    record["lastResult"] = "wager-loss"
+                                    record["lastWager"] = bet
+                                    record["resultRoundId"] = self.round_id
+                                else:
+                                    record["streak"] = 0
+                                    record["lastDelta"] = 0
+                                    record["lastResult"] = "miss"
+                                    record["lastWager"] = 0
+                                    record["resultRoundId"] = self.round_id
                         else:
                             for responder_key, choice in self.responses.items():
                                 if choice == resolved_correct and responder_key in self.contestants:
-                                    self.contestants[responder_key]["credits"] += CORRECT_CREDITS
-                                    self.contestants[responder_key]["correct"] += 1
+                                    record = self.contestants[responder_key]
+                                    record["credits"] += CORRECT_CREDITS
+                                    record["correct"] += 1
+                                    record["streak"] = int(record.get("streak", 0)) + 1
+                                    record["bestStreak"] = max(int(record.get("bestStreak", 0)), record["streak"])
+                                    record["lastDelta"] = CORRECT_CREDITS
+                                    record["lastResult"] = "correct"
+                                    record["lastWager"] = 0
+                                    record["resultRoundId"] = self.round_id
+                            for cid, record in self.contestants.items():
+                                if cid not in self.responses or self.responses.get(cid) != resolved_correct:
+                                    record["streak"] = 0
+                                    record["lastDelta"] = 0
+                                    record["lastResult"] = "miss"
+                                    record["lastWager"] = 0
+                                    record["resultRoundId"] = self.round_id
 
             self.mode = target_mode
             self.phase = phase
@@ -407,13 +513,15 @@ class SessionHub:
     def submit_wager(self, client_id: str, round_id: int, amount: int) -> tuple[bool, dict]:
         if not client_id or len(client_id) > 128:
             raise ValueError("Invalid clientId")
-        if not isinstance(amount, int) or amount < 0:
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
             raise ValueError("Wager amount must be a non-negative integer")
         with self._lock:
-            if self.mode != "trivia" or self.phase != "wager" or round_id != self.round_id:
+            if self.mode not in ("trivia", "holotest") or self.phase != "wager" or round_id != self.round_id:
                 return False, self._snapshot_locked(client_id)
             cid = self.client_links.get(client_id)
             responder_key = cid if cid and cid in self.contestants else client_id
+            if responder_key in self.wager_locked:
+                return False, self._snapshot_locked(client_id)
             available = self.contestants[cid]["credits"] if cid and cid in self.contestants else 0
             clamped = min(amount, max(0, available))
             self.wagers[responder_key] = clamped
@@ -438,6 +546,134 @@ class SessionHub:
                 self._broadcast_locked(self._snapshot_locked())
             return True, self._snapshot_locked(client_id)
 
+    def _ensure_emotion_player_locked(self, cid: str) -> dict:
+        if cid not in self.emotion_scores:
+            self.emotion_scores[cid] = {
+                "contestantId": cid,
+                "name": self.contestants[cid]["name"],
+                "points": 0,
+                "earned": 0,
+                "strikesDealt": 0,
+                "hitsTaken": 0,
+                "nonStealRounds": 0,
+                "bonusPoints": 0,
+                "lastDelta": 0,
+                "lastAction": "",
+                "lastTargetName": "",
+                "lastHitBy": [],
+            }
+        return self.emotion_scores[cid]
+
+    def _resolve_emotion_round_locked(self) -> None:
+        import random
+        now = time.time()
+        for cid in self.contestants:
+            self._ensure_emotion_player_locked(cid)
+
+        effective: dict[str, dict] = {}
+        for cid, rec in self.emotion_scores.items():
+            rec["lastDelta"] = 0
+            rec["lastHitBy"] = []
+            ch = self.emotion_choices.get(cid)
+            if ch:
+                effective[cid] = dict(ch)
+            else:
+                effective[cid] = {"action": "protect", "targetId": None, "targetName": ""}
+
+        stealers = [cid for cid, ch in effective.items() if ch["action"] == "steal" and ch.get("targetId")]
+        self.emotion_forced_reveal_at = 0.0
+        self.emotion_forced_actor_id = ""
+        self.emotion_forced_target_name = ""
+
+        if not stealers and self.emotion_no_steal_streak >= 2 and len(effective) >= 2:
+            candidates = list(effective.keys())
+            actor_id = random.choice(candidates)
+            targets = [cid for cid in candidates if cid != actor_id and effective[cid]["action"] != "protect"]
+            if not targets:
+                targets = [cid for cid in candidates if cid != actor_id]
+            target_id = random.choice(targets)
+            target_name = self.contestants[target_id]["name"]
+            effective[actor_id] = {
+                "action": "steal",
+                "targetId": target_id,
+                "targetName": target_name,
+                "forced": True,
+            }
+            self.emotion_forced_actor_id = actor_id
+            self.emotion_forced_target_name = target_name
+            self.emotion_forced_reveal_at = now + 5.0
+            stealers = [actor_id]
+
+        if stealers:
+            self.emotion_no_steal_streak = 0
+        else:
+            self.emotion_no_steal_streak += 1
+
+        steal_hits: dict[str, list[str]] = {}
+        for actor_id in stealers:
+            tid = effective[actor_id].get("targetId")
+            if tid and tid in self.emotion_scores:
+                steal_hits.setdefault(tid, []).append(self.emotion_scores[actor_id]["name"])
+
+        for cid, rec in self.emotion_scores.items():
+            ch = effective.get(cid, {"action": "protect"})
+            act = ch["action"]
+            rec["lastAction"] = act
+            rec["lastTargetName"] = ch.get("targetName", "")
+            delta = 0
+
+            if act == "earn":
+                delta += 100
+                rec["earned"] += 100
+                rec["nonStealRounds"] += 1
+            elif act == "protect":
+                rec["nonStealRounds"] += 1
+            elif act == "steal":
+                tid = ch.get("targetId")
+                target_protected = bool(tid and effective.get(tid, {}).get("action") == "protect")
+                if not target_protected:
+                    delta += 200
+                    rec["earned"] += 100
+                rec["strikesDealt"] += 1
+                self.emotion_events.append({
+                    "type": "subtract",
+                    "actorId": cid,
+                    "actorName": rec["name"],
+                    "targetId": tid,
+                    "targetName": ch.get("targetName", ""),
+                    "amount": 0 if target_protected else 100,
+                    "blocked": target_protected,
+                    "ts": now,
+                })
+
+            if act != "protect" and cid in steal_hits:
+                attackers = steal_hits[cid]
+                loss = 100 * len(attackers)
+                delta -= loss
+                rec["hitsTaken"] += len(attackers)
+                rec["lastHitBy"] = list(attackers)
+
+            rec["points"] += delta
+            rec["lastDelta"] = delta
+
+        is_final = bool(self.emotion_config.get("isFinal"))
+        if is_final:
+            for cid, rec in self.emotion_scores.items():
+                bonus = int(rec.get("nonStealRounds", 0)) * 50
+                rec["bonusPoints"] = bonus
+                rec["points"] += bonus
+                if cid in self.contestants:
+                    record = self.contestants[cid]
+                    before = record["credits"]
+                    record["credits"] = max(0, before + int(rec["points"]))
+                    record["lastDelta"] = record["credits"] - before
+                    record["lastResult"] = "emotion"
+                    record["lastWager"] = 0
+                    record["resultRoundId"] = self.round_id
+
+        if len(self.emotion_events) > 20:
+            self.emotion_events = self.emotion_events[-20:]
+
     def submit_emotion_action(
         self,
         client_id: str,
@@ -448,69 +684,26 @@ class SessionHub:
         cid_clean = client_id.strip()
         if not cid_clean:
             raise ValueError("Missing clientId")
-        if action not in ("earn", "subtract"):
+        if action not in ("earn", "protect", "steal"):
             raise ValueError("Invalid emotion action")
         with self._lock:
-            if self.mode != "emotion" or self.phase != "trial" or round_id != self.round_id:
+            if self.mode != "emotion" or self.phase != "prompt" or round_id != self.round_id:
                 return False, self._snapshot_locked(cid_clean)
             actor_id = self.client_links.get(cid_clean)
             if not actor_id or actor_id not in self.contestants:
                 return False, self._snapshot_locked(cid_clean)
-            if actor_id not in self.emotion_scores:
-                self.emotion_scores[actor_id] = {
-                    "contestantId": actor_id,
-                    "name": self.contestants[actor_id]["name"],
-                    "points": 0,
-                    "earned": 0,
-                    "strikesDealt": 0,
-                    "hitsTaken": 0,
-                    "lastHitAt": 0.0,
-                    "lastHitBy": "",
-                }
-            actor_rec = self.emotion_scores[actor_id]
-            now = time.time()
-            if action == "earn":
-                actor_rec["points"] += 10
-                actor_rec["earned"] += 10
-                self.emotion_events.append({
-                    "type": "earn",
-                    "actorId": actor_id,
-                    "actorName": actor_rec["name"],
-                    "amount": 10,
-                    "ts": now,
-                })
-            else:
+            self._ensure_emotion_player_locked(actor_id)
+            target_name = ""
+            if action == "steal":
                 if not target_id or target_id == actor_id or target_id not in self.contestants:
                     return False, self._snapshot_locked(cid_clean)
-                if target_id not in self.emotion_scores:
-                    self.emotion_scores[target_id] = {
-                        "contestantId": target_id,
-                        "name": self.contestants[target_id]["name"],
-                        "points": 0,
-                        "earned": 0,
-                        "strikesDealt": 0,
-                        "hitsTaken": 0,
-                        "lastHitAt": 0.0,
-                        "lastHitBy": "",
-                    }
-                target_rec = self.emotion_scores[target_id]
-                target_rec["points"] = max(0, int(target_rec["points"]) - 10)
-                target_rec["hitsTaken"] += 1
-                target_rec["lastHitAt"] = now
-                target_rec["lastHitBy"] = actor_rec["name"]
-                actor_rec["strikesDealt"] += 1
-                self.emotion_events.append({
-                    "type": "subtract",
-                    "actorId": actor_id,
-                    "actorName": actor_rec["name"],
-                    "targetId": target_id,
-                    "targetName": target_rec["name"],
-                    "amount": 10,
-                    "ts": now,
-                })
-            if len(self.emotion_events) > 20:
-                self.emotion_events = self.emotion_events[-20:]
-            self.updated_at = now
+                target_name = self.contestants[target_id]["name"]
+            self.emotion_choices[actor_id] = {
+                "action": action,
+                "targetId": target_id if action == "steal" else None,
+                "targetName": target_name,
+            }
+            self.updated_at = time.time()
             self._broadcast_locked(self._snapshot_locked())
             return True, self._snapshot_locked(cid_clean)
 
@@ -547,6 +740,134 @@ class SessionHub:
                 self._broadcast_locked(self._snapshot_locked())
             return True, self._snapshot_locked(client_id)
 
+    def _ensure_emotion_player_locked(self, cid: str) -> dict:
+        if cid not in self.emotion_scores:
+            self.emotion_scores[cid] = {
+                "contestantId": cid,
+                "name": self.contestants[cid]["name"],
+                "points": 0,
+                "earned": 0,
+                "strikesDealt": 0,
+                "hitsTaken": 0,
+                "nonStealRounds": 0,
+                "bonusPoints": 0,
+                "lastDelta": 0,
+                "lastAction": "",
+                "lastTargetName": "",
+                "lastHitBy": [],
+            }
+        return self.emotion_scores[cid]
+
+    def _resolve_emotion_round_locked(self) -> None:
+        import random
+        now = time.time()
+        for cid in self.contestants:
+            self._ensure_emotion_player_locked(cid)
+
+        effective: dict[str, dict] = {}
+        for cid, rec in self.emotion_scores.items():
+            rec["lastDelta"] = 0
+            rec["lastHitBy"] = []
+            ch = self.emotion_choices.get(cid)
+            if ch:
+                effective[cid] = dict(ch)
+            else:
+                effective[cid] = {"action": "protect", "targetId": None, "targetName": ""}
+
+        stealers = [cid for cid, ch in effective.items() if ch["action"] == "steal" and ch.get("targetId")]
+        self.emotion_forced_reveal_at = 0.0
+        self.emotion_forced_actor_id = ""
+        self.emotion_forced_target_name = ""
+
+        if not stealers and self.emotion_no_steal_streak >= 2 and len(effective) >= 2:
+            candidates = list(effective.keys())
+            actor_id = random.choice(candidates)
+            targets = [cid for cid in candidates if cid != actor_id and effective[cid]["action"] != "protect"]
+            if not targets:
+                targets = [cid for cid in candidates if cid != actor_id]
+            target_id = random.choice(targets)
+            target_name = self.contestants[target_id]["name"]
+            effective[actor_id] = {
+                "action": "steal",
+                "targetId": target_id,
+                "targetName": target_name,
+                "forced": True,
+            }
+            self.emotion_forced_actor_id = actor_id
+            self.emotion_forced_target_name = target_name
+            self.emotion_forced_reveal_at = now + 5.0
+            stealers = [actor_id]
+
+        if stealers:
+            self.emotion_no_steal_streak = 0
+        else:
+            self.emotion_no_steal_streak += 1
+
+        steal_hits: dict[str, list[str]] = {}
+        for actor_id in stealers:
+            tid = effective[actor_id].get("targetId")
+            if tid and tid in self.emotion_scores:
+                steal_hits.setdefault(tid, []).append(self.emotion_scores[actor_id]["name"])
+
+        for cid, rec in self.emotion_scores.items():
+            ch = effective.get(cid, {"action": "protect"})
+            act = ch["action"]
+            rec["lastAction"] = act
+            rec["lastTargetName"] = ch.get("targetName", "")
+            delta = 0
+
+            if act == "earn":
+                delta += 100
+                rec["earned"] += 100
+                rec["nonStealRounds"] += 1
+            elif act == "protect":
+                rec["nonStealRounds"] += 1
+            elif act == "steal":
+                tid = ch.get("targetId")
+                target_protected = bool(tid and effective.get(tid, {}).get("action") == "protect")
+                if not target_protected:
+                    delta += 200
+                    rec["earned"] += 100
+                rec["strikesDealt"] += 1
+                self.emotion_events.append({
+                    "type": "subtract",
+                    "actorId": cid,
+                    "actorName": rec["name"],
+                    "targetId": tid,
+                    "targetName": ch.get("targetName", ""),
+                    "amount": 0 if target_protected else 100,
+                    "blocked": target_protected,
+                    "ts": now,
+                })
+
+            if act != "protect" and cid in steal_hits:
+                attackers = steal_hits[cid]
+                loss = 100 * len(attackers)
+                delta -= loss
+                rec["hitsTaken"] += len(attackers)
+                rec["lastHitBy"] = list(attackers)
+
+            rec["points"] += delta
+            rec["lastDelta"] = delta
+
+        is_final = bool(self.emotion_config.get("isFinal"))
+        if is_final:
+            for cid, rec in self.emotion_scores.items():
+                bonus = int(rec.get("nonStealRounds", 0)) * 50
+                rec["bonusPoints"] = bonus
+                rec["points"] += bonus
+                if cid in self.contestants:
+                    record = self.contestants[cid]
+                    before = record["credits"]
+                    record["credits"] = max(0, before + int(rec["points"]))
+                    record["lastDelta"] = record["credits"] - before
+                    record["lastResult"] = "emotion"
+                    record["lastWager"] = 0
+                    record["resultRoundId"] = self.round_id
+
+        if len(self.emotion_events) > 20:
+            self.emotion_events = self.emotion_events[-20:]
+
     def submit_emotion_action(
         self,
         client_id: str,
@@ -557,69 +878,26 @@ class SessionHub:
         cid_clean = client_id.strip()
         if not cid_clean:
             raise ValueError("Missing clientId")
-        if action not in ("earn", "subtract"):
+        if action not in ("earn", "protect", "steal"):
             raise ValueError("Invalid emotion action")
         with self._lock:
-            if self.mode != "emotion" or self.phase != "trial" or round_id != self.round_id:
+            if self.mode != "emotion" or self.phase != "prompt" or round_id != self.round_id:
                 return False, self._snapshot_locked(cid_clean)
             actor_id = self.client_links.get(cid_clean)
             if not actor_id or actor_id not in self.contestants:
                 return False, self._snapshot_locked(cid_clean)
-            if actor_id not in self.emotion_scores:
-                self.emotion_scores[actor_id] = {
-                    "contestantId": actor_id,
-                    "name": self.contestants[actor_id]["name"],
-                    "points": 0,
-                    "earned": 0,
-                    "strikesDealt": 0,
-                    "hitsTaken": 0,
-                    "lastHitAt": 0.0,
-                    "lastHitBy": "",
-                }
-            actor_rec = self.emotion_scores[actor_id]
-            now = time.time()
-            if action == "earn":
-                actor_rec["points"] += 10
-                actor_rec["earned"] += 10
-                self.emotion_events.append({
-                    "type": "earn",
-                    "actorId": actor_id,
-                    "actorName": actor_rec["name"],
-                    "amount": 10,
-                    "ts": now,
-                })
-            else:
+            self._ensure_emotion_player_locked(actor_id)
+            target_name = ""
+            if action == "steal":
                 if not target_id or target_id == actor_id or target_id not in self.contestants:
                     return False, self._snapshot_locked(cid_clean)
-                if target_id not in self.emotion_scores:
-                    self.emotion_scores[target_id] = {
-                        "contestantId": target_id,
-                        "name": self.contestants[target_id]["name"],
-                        "points": 0,
-                        "earned": 0,
-                        "strikesDealt": 0,
-                        "hitsTaken": 0,
-                        "lastHitAt": 0.0,
-                        "lastHitBy": "",
-                    }
-                target_rec = self.emotion_scores[target_id]
-                target_rec["points"] = max(0, int(target_rec["points"]) - 10)
-                target_rec["hitsTaken"] += 1
-                target_rec["lastHitAt"] = now
-                target_rec["lastHitBy"] = actor_rec["name"]
-                actor_rec["strikesDealt"] += 1
-                self.emotion_events.append({
-                    "type": "subtract",
-                    "actorId": actor_id,
-                    "actorName": actor_rec["name"],
-                    "targetId": target_id,
-                    "targetName": target_rec["name"],
-                    "amount": 10,
-                    "ts": now,
-                })
-            if len(self.emotion_events) > 20:
-                self.emotion_events = self.emotion_events[-20:]
-            self.updated_at = now
+                target_name = self.contestants[target_id]["name"]
+            self.emotion_choices[actor_id] = {
+                "action": action,
+                "targetId": target_id if action == "steal" else None,
+                "targetName": target_name,
+            }
+            self.updated_at = time.time()
             self._broadcast_locked(self._snapshot_locked())
             return True, self._snapshot_locked(cid_clean)
 
@@ -647,6 +925,50 @@ class SessionHub:
 
 
 HUB = SessionHub()
+SANDBOX_HUB = SessionHub()
+
+
+def avatar_video_jobs_snapshot() -> dict:
+    """Build the durable avatar-video queue from source assets and imported outputs."""
+    choices = json.loads(AVATAR_CHOICES_PATH.read_text(encoding="utf-8"))
+    try:
+        manifest = json.loads(AVATAR_VIDEO_MANIFEST.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        manifest = {"videos": {}}
+    records = manifest.get("videos", {}) if isinstance(manifest.get("videos"), dict) else {}
+    fallbacks = manifest.get("fallbacks", {}) if isinstance(manifest.get("fallbacks"), dict) else {}
+
+    jobs: list[dict] = []
+    for player, config in choices.get("players", {}).items():
+        for choice in config.get("choices", []):
+            image_name = str(choice.get("file", ""))
+            name = Path(image_name).stem
+            if not re.fullmatch(r"[a-z]+\d{2}", name):
+                continue
+            prompt_path = AVATAR_PROMPTS_DIR / f"{name}.txt"
+            video_path = AVATAR_VIDEOS_DIR / f"{name}.mp4"
+            record = records.get(name, {}) if isinstance(records.get(name), dict) else {}
+            verified = bool(video_path.is_file() and record.get("verified") is True)
+            fallback = fallbacks.get(name, {}) if isinstance(fallbacks.get(name), dict) else {}
+            fallback_ready = bool(
+                not video_path.is_file()
+                and fallback.get("verified") is True
+                and fallback.get("effect") == "leader-promotion"
+                and (APP_DIR / str(fallback.get("file", ""))).is_file()
+            )
+            reference_name = "lauren01-fullbody-v2.png" if name == "lauren01" else image_name
+            jobs.append({
+                "name": name,
+                "player": player.title(),
+                "label": str(choice.get("label", name)),
+                "imageUrl": f"./media/avatars/{reference_name}",
+                "prompt": prompt_path.read_text(encoding="utf-8") if prompt_path.is_file() else "",
+                "status": "imported" if verified else ("unverified" if video_path.is_file() else ("fallback" if fallback_ready else "pending")),
+                "videoUrl": f"./media/avatar-videos/{name}.mp4" if video_path.is_file() else None,
+                "details": record if verified else None,
+                "fallback": fallback if fallback_ready else None,
+            })
+    return {"schemaVersion": 1, "jobs": jobs, "updatedAt": time.time()}
 
 
 class HolotestHandler(http.server.SimpleHTTPRequestHandler):
@@ -675,29 +997,44 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
+    def _api_context(self, parsed) -> tuple[SessionHub, str]:
+        prefix = "/sandbox-api/"
+        if parsed.path.startswith(prefix):
+            return SANDBOX_HUB, "/api/" + parsed.path[len(prefix):]
+        return HUB, parsed.path
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
-        if parsed.path == "/api/state":
-            qs = parse_qs(parsed.query)
-            client_id = qs.get("clientId", [None])[0]
-            self._send_json(HUB.snapshot(client_id))
+        hub, api_path = self._api_context(parsed)
+        if api_path == "/api/avatar-video-jobs":
+            try:
+                self._send_json(avatar_video_jobs_snapshot())
+            except (OSError, json.JSONDecodeError) as exc:
+                self._send_json({"error": f"Avatar queue unavailable: {exc}"}, status=500)
             return
 
-        if parsed.path == "/api/events":
-            self._handle_sse()
+        if api_path == "/api/state":
+            qs = parse_qs(parsed.query)
+            client_id = qs.get("clientId", [None])[0]
+            self._send_json(hub.snapshot(client_id))
+            return
+
+        if api_path == "/api/events":
+            self._handle_sse(hub)
             return
 
         self._serve_static_with_range()
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
+        hub, api_path = self._api_context(parsed)
         try:
             body = self._read_json()
         except Exception:
             self._send_json({"error": "Invalid JSON"}, status=400)
             return
 
-        if parsed.path == "/api/state":
+        if api_path == "/api/state":
             phase = body.get("phase", "idle")
             mode = body.get("mode")
             choices = body.get("choices")
@@ -708,7 +1045,7 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
             serenity_config = body.get("serenityConfig")
             emotion_config = body.get("emotionConfig")
             try:
-                snap = HUB.update_from_main(
+                snap = hub.update_from_main(
                     phase=phase,
                     mode=mode,
                     choices=choices,
@@ -725,50 +1062,50 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json(snap)
             return
 
-        if parsed.path == "/api/wager":
+        if api_path == "/api/wager":
             client_id = str(body.get("clientId", "")).strip()
             try:
                 round_id = int(body.get("roundId", -1))
                 amount = int(body.get("amount", 0))
-                accepted, snap = HUB.submit_wager(client_id, round_id, amount)
+                accepted, snap = hub.submit_wager(client_id, round_id, amount)
             except (TypeError, ValueError) as exc:
                 self._send_json({"error": str(exc)}, status=400)
                 return
             self._send_json({"accepted": accepted, **snap}, status=200)
             return
 
-        if parsed.path == "/api/respond":
+        if api_path == "/api/respond":
             client_id = str(body.get("clientId", "")).strip()
             choice = str(body.get("choice", "")).strip()
             try:
                 round_id = int(body.get("roundId", -1))
-                accepted, snap = HUB.submit_response(client_id, round_id, choice)
+                accepted, snap = hub.submit_response(client_id, round_id, choice)
             except (TypeError, ValueError) as exc:
                 self._send_json({"error": str(exc)}, status=400)
                 return
             self._send_json({"accepted": accepted, **snap}, status=200)
             return
 
-        if parsed.path == "/api/serenity":
+        if api_path == "/api/serenity":
             client_id = str(body.get("clientId", "")).strip()
             try:
                 round_id = int(body.get("roundId", -1))
                 elapsed_ms = float(body.get("elapsedMs", 0))
                 steadiness = float(body.get("steadiness", 0))
-                accepted, snap = HUB.submit_serenity(client_id, round_id, elapsed_ms, steadiness)
+                accepted, snap = hub.submit_serenity(client_id, round_id, elapsed_ms, steadiness)
             except (TypeError, ValueError) as exc:
                 self._send_json({"error": str(exc)}, status=400)
                 return
             self._send_json({"accepted": accepted, **snap}, status=200)
             return
 
-        if parsed.path == "/api/emotion":
+        if api_path == "/api/emotion":
             client_id = str(body.get("clientId", "")).strip()
             action = str(body.get("action", "")).strip()
             target_id = body.get("targetId")
             try:
                 round_id = int(body.get("roundId", -1))
-                accepted, snap = HUB.submit_emotion_action(
+                accepted, snap = hub.submit_emotion_action(
                     client_id,
                     round_id,
                     action,
@@ -780,65 +1117,75 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json({"accepted": accepted, **snap}, status=200)
             return
 
-        if parsed.path == "/api/contestants/join":
+        if api_path == "/api/contestants/join":
             client_id = str(body.get("clientId", "")).strip()
             name = str(body.get("name", ""))
             avatar = body.get("avatar")
             try:
-                contestant, snap = HUB.join_contestant(client_id, name, avatar)
+                contestant, snap = hub.join_contestant(client_id, name, avatar)
             except ValueError as exc:
                 self._send_json({"error": str(exc)}, status=400)
                 return
             self._send_json({"contestant": contestant, **snap}, status=200)
             return
 
-        if parsed.path == "/api/contestants":
-            name = str(body.get("name", ""))
-            avatar = body.get("avatar")
+        if api_path == "/api/avatar/selected":
+            client_id = str(body.get("clientId", "")).strip()
             try:
-                contestant, snap = HUB.add_contestant(name, avatar)
+                snap = hub.announce_avatar(client_id)
             except ValueError as exc:
                 self._send_json({"error": str(exc)}, status=400)
                 return
-            self._send_json({"contestant": contestant, **snap}, status=200)
-            return
-
-        if parsed.path == "/api/contestants/remove":
-            contestant_id = str(body.get("id", "")).strip()
-            snap = HUB.remove_contestant(contestant_id)
             self._send_json(snap, status=200)
             return
 
-        if parsed.path == "/api/contestants/adjust":
+        if api_path == "/api/contestants":
+            name = str(body.get("name", ""))
+            avatar = body.get("avatar")
+            try:
+                contestant, snap = hub.add_contestant(name, avatar)
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=400)
+                return
+            self._send_json({"contestant": contestant, **snap}, status=200)
+            return
+
+        if api_path == "/api/contestants/remove":
+            contestant_id = str(body.get("id", "")).strip()
+            snap = hub.remove_contestant(contestant_id)
+            self._send_json(snap, status=200)
+            return
+
+        if api_path == "/api/contestants/adjust":
             contestant_id = str(body.get("id", "")).strip()
             try:
                 delta = int(body.get("delta", 0))
-                snap = HUB.adjust_credits(contestant_id, delta)
+                snap = hub.adjust_credits(contestant_id, delta)
             except (TypeError, ValueError) as exc:
                 self._send_json({"error": str(exc)}, status=400)
                 return
             self._send_json(snap, status=200)
             return
 
-        if parsed.path == "/api/contestants/reset-credits":
-            snap = HUB.reset_credits()
+        if api_path == "/api/contestants/reset-credits":
+            snap = hub.reset_credits()
             self._send_json(snap, status=200)
             return
 
-        if parsed.path == "/api/contestants/clear":
-            snap = HUB.clear_contestants()
+        if api_path == "/api/contestants/clear":
+            snap = hub.clear_contestants()
             self._send_json(snap, status=200)
             return
 
-        if parsed.path == "/api/onboarding":
+        if api_path == "/api/onboarding":
             complete = bool(body.get("complete", True))
-            snap = HUB.set_onboarding_complete(complete)
+            snap = hub.set_onboarding_complete(complete)
             self._send_json(snap, status=200)
             return
 
         self._send_json({"error": "Not found"}, status=404)
 
-    def _handle_sse(self) -> None:
+    def _handle_sse(self, hub: SessionHub) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache, no-store")
@@ -846,7 +1193,7 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
 
-        q = HUB.subscribe()
+        q = hub.subscribe()
         try:
             while True:
                 try:
@@ -859,7 +1206,7 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, OSError):
             pass
         finally:
-            HUB.unsubscribe(q)
+            hub.unsubscribe(q)
 
     def _serve_static_with_range(self) -> None:
         path = self.translate_path(self.path)

@@ -1,0 +1,13 @@
+Create one silent 5-second 16:9 image-to-video victory stinger using the uploaded tim02.png as the only character and design reference.
+
+IDENTITY LOCK
+Preserve Tim's exact recognizable face, olive-green wrinkled skin, sparse wispy gray hair, very long horizontal ears, heavy pale eyebrows, dark eyes, compact proportions, layered brown robes, fasteners, and textures. Keep exactly two ears with their original length, shape, and attachment points. Do not make him younger, replace his face with another character, add Earth-animal traits, alter his robes, or morph his anatomy.
+
+ACTION AND TIMING
+Begin with the same command-deck environment extended naturally into a 16:9 frame, showing only the empty background. During 0.0–1.2 seconds, Tim rises quickly from below the frame as if standing up behind a low console, his long ears appearing first and flexing only slightly from the motion. During 1.2–3.3 seconds, he closes his eyes, lifts one hand in a calm palm-forward victory gesture, and gives one small satisfied nod. During 3.3–5.0 seconds, he opens his eyes, lowers the hand just enough to reveal his face clearly, and holds a sly, deeply pleased smile into camera.
+
+CAMERA AND FRAMING
+Use one uninterrupted shot with a subtle push-in. Finish on a centered close head-and-shoulders frame with both long ears fully inside the 16:9 image, plus his raised hand and robe fasteners visible. Never crop the ear tips. Extend the source environment without stretching it.
+
+STYLE AND RESTRICTIONS
+Keep cinematic photorealism and understated, wise humor. No acrobatics, glowing energy, telekinesis, moving objects, weapons, text, captions, logos, confetti, extra people, added anatomy, cuts, or camera shake. No dialogue, music, sound effects, or audio track. This is a short triumphant reaction, not a seamless loop.

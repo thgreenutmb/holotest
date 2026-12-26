@@ -1,0 +1,121 @@
+{
+  "fallbacks": {
+    "lauren01": {
+      "effect": "leader-promotion",
+      "file": "media/avatars/lauren01.png",
+      "verified": true
+    },
+    "tim02": {
+      "effect": "leader-promotion",
+      "file": "media/avatars/tim02.png",
+      "verified": true
+    }
+  },
+  "schemaVersion": 1,
+  "videos": {
+    "gaylynn01": {
+      "encoder": "libx264",
+      "file": "gaylynn01.mp4",
+      "importedAt": "2026-12-25T23:48:27.433242+00:00",
+      "savedBytes": 4645535,
+      "savedDuration": 10.0,
+      "savedFrames": 300,
+      "savedResolution": "1920x1080",
+      "sha256": "4fc7d33975c83915d902233e229709bb4b49e523acbeb5974ba102c2796f18e6",
+      "sourceFile": "gemini_generated_video_520e79e3.mp4",
+      "sourceFrames": 240,
+      "verified": true
+    },
+    "gaylynn02": {
+      "encoder": "libx264",
+      "file": "gaylynn02.mp4",
+      "importedAt": "2026-12-25T23:48:46.239893+00:00",
+      "savedBytes": 4844906,
+      "savedDuration": 10.0,
+      "savedFrames": 300,
+      "savedResolution": "1920x1080",
+      "sha256": "d3eedc46a2a8bc35bc782d925cfe61f0eeaf4f54be2b64ac775bcee97d438042",
+      "sourceFile": "gemini_generated_video_97c0f8c5.mp4",
+      "sourceFrames": 240,
+      "verified": true
+    },
+    "hazel01": {
+      "encoder": "libx264",
+      "file": "hazel01.mp4",
+      "importedAt": "2026-12-25T23:49:06.099684+00:00",
+      "savedBytes": 4391483,
+      "savedDuration": 10.0,
+      "savedFrames": 300,
+      "savedResolution": "1920x1080",
+      "sha256": "c3378491fce906c3249b6b0d95bc28c10f837e03131f643fe2ab641e75e58aa5",
+      "sourceFile": "gemini_generated_video_71c0b1f0.mp4",
+      "sourceFrames": 240,
+      "verified": true
+    },
+    "hazel02": {
+      "encoder": "libx264",
+      "file": "hazel02.mp4",
+      "importedAt": "2026-12-25T23:49:28.316914+00:00",
+      "savedBytes": 4408285,
+      "savedDuration": 10.0,
+      "savedFrames": 300,
+      "savedResolution": "1920x1080",
+      "sha256": "925da7a51bf671d1c4016ad272f6674d49b76f45fd4962c222e6c5a5131a78fc",
+      "sourceFile": "gemini_generated_video_f59b08ff.mp4",
+      "sourceFrames": 240,
+      "verified": true
+    },
+    "jake01": {
+      "encoder": "libx264",
+      "file": "jake01.mp4",
+      "importedAt": "2026-12-25T23:47:01.390903+00:00",
+      "savedBytes": 4700758,
+      "savedDuration": 10.0,
+      "savedFrames": 300,
+      "savedResolution": "1920x1080",
+      "sha256": "1482fdc643912517957fc23540f3813a9c2ff7bab7d37c7c3c51e24d4d7cc342",
+      "sourceFile": "gemini_generated_video_b0217f01.mp4",
+      "sourceFrames": 240,
+      "verified": true
+    },
+    "jake02": {
+      "encoder": "libx264",
+      "file": "jake02.mp4",
+      "importedAt": "2026-12-25T23:47:22.219591+00:00",
+      "savedBytes": 4533955,
+      "savedDuration": 10.0,
+      "savedFrames": 300,
+      "savedResolution": "1920x1080",
+      "sha256": "b82c037050a7d26a6b34ba1f8848bbc3a89c68839e6fc773ca49cbab43fb32db",
+      "sourceFile": "gemini_generated_video_cf544bf9.mp4",
+      "sourceFrames": 240,
+      "verified": true
+    },
+    "lauren02": {
+      "encoder": "libx264",
+      "file": "lauren02.mp4",
+      "importedAt": "2026-12-25T23:47:45.856395+00:00",
+      "savedBytes": 4982902,
+      "savedDuration": 10.0,
+      "savedFrames": 300,
+      "savedResolution": "1920x1080",
+      "sha256": "440ed91bfbad6cea59b3189210e6ae3ba54261c22a3338bcf801b996a9935a69",
+      "sourceFile": "gemini_generated_video_dab87a04.mp4",
+      "sourceFrames": 240,
+      "verified": true
+    },
+    "tim01": {
+      "encoder": "libx264",
+      "file": "tim01.mp4",
+      "importedAt": "2026-12-25T23:48:05.582201+00:00",
+      "savedBytes": 4197596,
+      "savedDuration": 10.0,
+      "savedFrames": 300,
+      "savedResolution": "1920x1080",
+      "sha256": "e7437dd8f884d2c8c7dcb543f56c9441039f8dadce3fdcfbeec4f291b2f11243",
+      "sourceFile": "gemini_generated_video_3db3fc93.mp4",
+      "sourceFrames": 240,
+      "verified": true
+    }
+  }
+}

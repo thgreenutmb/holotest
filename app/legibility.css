@@ -1,0 +1,260 @@
+/* App-wide legibility pass. Kept separate so the established visual system stays intact. */
+.eyebrow,
+.module-number,
+.module-status,
+.module-enter,
+.action-badge,
+.launcher-footer,
+.footer-link,
+.archive-link,
+.progress-label,
+.response-counter,
+.trivia-eyebrow,
+.trivia-difficulty,
+.trivia-answer-label,
+.contestant-badge,
+.avatar-picker-label,
+.roster-header,
+.roster-tag,
+.score-meta,
+.score-credits small,
+.scoreboard-note,
+.pad-card-header,
+.pad-self-tag,
+.pad-wager-eyebrow,
+.serenity-pad-round,
+.emotion-pad-stat span {
+  font-size: 16px;
+}
+
+.intro,
+.module-copy small,
+.archive-btn,
+.archive-input,
+.roster-empty,
+.qr-url,
+.credit-btn,
+.trivia-wager-sub,
+.contestant-join-error,
+.pad-score-rank,
+.pad-wager-readout span,
+.pad-wager-rules,
+.wager-chip,
+.wager-step-btn,
+.serenity-pad-hint,
+.attempt-count {
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.module-copy strong {
+  font-size: clamp(24px, 2.6vw, 30px);
+  line-height: 1.15;
+}
+
+.module-copy small {
+  line-height: 1.5;
+}
+
+.launcher-action-link,
+.roster-name,
+.pad-score-row,
+.wager-submit-btn {
+  font-size: 19px;
+}
+
+.avatar-option span {
+  font-size: 16px;
+}
+
+.score-rank {
+  font-size: 20px;
+}
+
+.trivia-difficulty,
+.trivia-answer-label,
+.pad-card-header,
+.pad-wager-eyebrow {
+  line-height: 1.35;
+}
+
+.archive-link,
+.archive-btn,
+.launcher-action-link,
+.credit-btn,
+.wager-chip,
+.wager-step-btn {
+  min-height: 44px;
+}
+
+@media (max-width: 760px) {
+  .module-copy strong {
+    font-size: 23px;
+  }
+
+  .module-copy small,
+  .archive-btn,
+  .archive-input,
+  .credit-btn,
+  .pad-wager-rules {
+    font-size: 17px;
+  }
+}
+
+.contestant-heading {
+  font-size: clamp(30px, 4.5vw, 46px);
+}
+
+.contestant-sub,
+.wait-sub,
+.pad-input,
+.pad-join-btn,
+.choice-btn {
+  font-size: 20px;
+}
+
+.identity,
+.signal,
+.contestant-switch,
+.scoreboard-note,
+.launcher-footer {
+  font-size: 16px;
+}
+
+.roster-name,
+.score-name,
+.pad-score-row {
+  font-size: 20px;
+}
+
+.roster-empty,
+.intro,
+.module-copy small,
+.qr-url {
+  font-size: 18px;
+}
+
+.avatar-strip {
+  width: 100%;
+  max-width: 100%;
+  gap: 16px;
+  padding: 6px 4px 14px;
+  scroll-padding-inline: 4px;
+}
+
+.avatar-strip-pad {
+  max-width: min(760px, 100%);
+}
+
+.avatar-option {
+  width: 132px;
+  padding: 8px;
+  gap: 8px;
+  border-radius: 10px;
+}
+
+.avatar-option img {
+  width: 114px;
+  height: 114px;
+  border-radius: 8px;
+}
+
+.avatar-option span {
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.row-avatar {
+  width: 52px;
+  height: 52px;
+}
+
+.badge-avatar {
+  width: 36px;
+  height: 36px;
+}
+
+.avatar-replay {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.avatar-replay:hover .row-avatar,
+.avatar-replay:focus-visible .row-avatar {
+  border-color: #fff0ac;
+  box-shadow: 0 0 0 2px #fff0ac, 0 0 16px #e7cf7955;
+}
+
+.avatar-replay:focus-visible {
+  outline: 2px solid #fff0ac;
+  outline-offset: 4px;
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .avatar-option {
+    width: 116px;
+  }
+
+  .avatar-option img {
+    width: 98px;
+    height: 98px;
+  }
+}
+
+/* Scoreboard legibility & last-round delta */
+.score-row {
+  grid-template-columns: 56px minmax(140px, 1fr) auto;
+  padding: 18px 20px;
+  gap: 18px;
+}
+
+.score-rank {
+  font-size: 20px;
+}
+
+.row-avatar {
+  width: 56px;
+  height: 56px;
+}
+
+.score-name {
+  font-size: clamp(24px, 2.8vw, 32px);
+}
+
+.score-meta {
+  font-size: 16px;
+}
+
+.score-credits {
+  font-size: clamp(26px, 3vw, 34px);
+}
+
+.score-credits small {
+  font-size: 16px;
+}
+
+.score-last-delta {
+  display: inline-block;
+  margin-left: 10px;
+  font-size: 18px;
+  font-weight: 600;
+  color: #8dffb7;
+  vertical-align: middle;
+}
+
+.score-last-delta.is-loss {
+  color: #e7a080;
+}
+
+.credit-btn {
+  min-width: 58px;
+  min-height: 46px;
+  font-size: 16px;
+}

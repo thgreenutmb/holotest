@@ -1,0 +1,13 @@
+Create one silent 5-second 16:9 image-to-video victory stinger using the uploaded jake02.png as the only character and design reference.
+
+IDENTITY LOCK
+Preserve Jake's exact recognizable face, broad beard, short dark hair, charcoal silicate skin, angular stone-like facial plates, thin cyan seams, luminous blue eyes, circular temple insets, pale jacket, and proportions. The facial plates and glowing seams are fixed anatomy; their number, position, shape, and brightness must remain stable. Do not make him more human, turn him into a robot, add animal traits, change his costume, or morph his face.
+
+ACTION AND TIMING
+Begin on the same spacecraft interior extended naturally into a 16:9 frame, with Jake low and mostly outside the bottom-right corner. During 0.0–1.3 seconds, he rises diagonally into frame as though stepping onto a command deck, turning his shoulders toward camera. During 1.3–3.5 seconds, he taps one temple inset with two fingers; the existing cyan seams briefly brighten in a single restrained ripple across his face while he gives a knowing, victorious smirk. During 3.5–5.0 seconds, he lowers his hand, lifts his chin once, and holds a confident grin directly into camera.
+
+CAMERA AND FRAMING
+Use one uninterrupted shot with a gentle camera push-in timed to the temple tap. Finish in a close head-and-shoulders composition with his full hairline, beard, both temple insets, and jacket collar visible. Extend the environment at the sides without stretching the source image.
+
+STYLE AND RESTRICTIONS
+Maintain cinematic photorealism and the source lighting. The cyan ripple must follow only the seams already present; do not create new lines or detach plates. No cuts, text, captions, logos, confetti, weapons, extra people, sparks, holograms, added anatomy, or camera shake. No dialogue, music, sound effects, or audio track. This is a short triumphant reaction, not a seamless loop.

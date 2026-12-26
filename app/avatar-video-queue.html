@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#030b08">
+  <title>Avatar Video Queue</title>
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./avatar-video-queue.css">
+  <link rel="stylesheet" href="./avatar-video-queue-fallback.css">
+</head>
+<body>
+  <main class="queue-shell">
+    <header class="queue-header">
+      <div>
+        <p class="eyebrow">Gemini companion workflow</p>
+        <h1>Avatar Video Queue</h1>
+        <p class="intro">Prepare each image and prompt here. Upload and generate manually in Gemini, then import the downloaded MP4.</p>
+      </div>
+      <div class="header-actions">
+        <a class="button button-primary" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Open Gemini ↗</a>
+        <button class="button" id="refresh" type="button">Refresh files</button>
+      </div>
+    </header>
+
+    <section class="reset-bar" aria-labelledby="reset-title">
+      <div class="reset-clock">
+        <span class="status-light" aria-hidden="true"></span>
+        <div>
+          <span class="meta-label" id="reset-title">Next quota window</span>
+          <strong id="countdown">Not scheduled</strong>
+          <small id="reset-time">Set the time Gemini displays, or start a five-hour timer after submitting.</small>
+        </div>
+      </div>
+      <div class="reset-controls">
+        <label>
+          <span>Exact reset time</span>
+          <input id="reset-input" type="datetime-local">
+        </label>
+        <button class="button" id="set-reset" type="button">Set time</button>
+        <button class="button" id="notify" type="button">Enable notification</button>
+      </div>
+    </section>
+
+    <div class="progress-row" aria-live="polite">
+      <span id="progress-label">Loading queue…</span>
+      <div class="progress-track" aria-hidden="true"><i id="progress-fill"></i></div>
+      <span id="progress-count">0 / 10</span>
+    </div>
+
+    <p class="message" id="message" role="status" aria-live="polite"></p>
+
+    <section class="queue-layout" id="queue-layout" hidden>
+      <aside class="job-list-panel" aria-labelledby="job-list-title">
+        <div class="panel-heading">
+          <h2 id="job-list-title">Generation queue</h2>
+          <span>Verified videos and approved still fallbacks</span>
+        </div>
+        <div class="job-list" id="job-list"></div>
+      </aside>
+
+      <article class="job-detail" aria-labelledby="job-title">
+        <div class="portrait-wrap">
+          <img id="job-image" alt="">
+          <span class="job-state" id="job-state">Pending</span>
+        </div>
+
+        <div class="detail-main">
+          <p class="eyebrow" id="job-id"></p>
+          <h2 id="job-title"></h2>
+          <p class="job-label" id="job-label"></p>
+
+          <div class="primary-actions">
+            <button class="button button-primary" id="copy-prompt" type="button">Copy prompt</button>
+            <a class="button" id="download-image" download>Download portrait</a>
+            <a class="button" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Open Gemini ↗</a>
+          </div>
+
+          <details class="prompt-details">
+            <summary>Review full prompt</summary>
+            <pre id="prompt-text"></pre>
+          </details>
+
+          <section class="workflow-step">
+            <div>
+              <span class="step-number">01</span>
+              <strong>Generate manually</strong>
+              <p>Upload the downloaded portrait, paste the copied prompt, and start the video in Gemini.</p>
+            </div>
+            <button class="button" id="mark-submitted" type="button">Mark submitted + start 5h timer</button>
+          </section>
+
+          <section class="workflow-step">
+            <div>
+              <span class="step-number">02</span>
+              <strong>Import the result</strong>
+              <p>After downloading the MP4, run this from the repository root. Replace the example source path if needed.</p>
+            </div>
+            <div class="command-row">
+              <code id="import-command"></code>
+              <button class="copy-command" id="copy-command" type="button" aria-label="Copy import command">Copy</button>
+            </div>
+          </section>
+
+          <div class="verified-details" id="verified-details" hidden></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="error-state" id="error-state" hidden>
+      <h2>Queue server unavailable</h2>
+      <p id="error-copy"></p>
+      <code>python3 tools/holotest_server.py --port 8000</code>
+    </section>
+
+    <footer class="queue-footer">
+      <span>The companion never signs in, uploads, or clicks Generate for you.</span>
+      <span>Avatar Video Queue v1.1.0</span>
+    </footer>
+  </main>
+  <script src="./avatar-video-queue.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+.status-pill.is-fallback {
+  border-color: #8e7b45;
+  color: #f3dc8a;
+  background: #251f0e;
+}
+
+.job-state.is-fallback {
+  border-color: #d1b85e;
+  color: #fff0a5;
+  background: #241e0de8;
+}
+
+.primary-actions[hidden],
+.prompt-details[hidden],
+.workflow-step[hidden] {
+  display: none;
+}

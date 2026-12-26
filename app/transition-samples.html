@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#030b08">
+  <title>Avatar Transition Lab</title>
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./transition-samples.css">
+</head>
+<body>
+  <main class="lab-shell">
+    <header class="lab-header">
+      <div>
+        <p class="eyebrow">Holotest production study</p>
+        <h1>Avatar Transition Lab</h1>
+      </div>
+      <div class="header-actions">
+        <span class="source-note">Leader primary · four backups</span>
+        <button class="replay-button" id="replay" type="button">Replay <span aria-hidden="true">↻</span></button>
+      </div>
+    </header>
+
+    <nav class="sample-tabs" aria-label="Transition samples">
+      <button class="sample-tab" type="button" data-sample="entrance" aria-pressed="false">
+        <span>01</span><strong>Character entrance</strong><small>Slide · bounce · close-up</small>
+      </button>
+      <button class="sample-tab" type="button" data-sample="impact" aria-pressed="false">
+        <span>02</span><strong>Impact drop</strong><small>Drop · shock ring · zoom</small>
+      </button>
+      <button class="sample-tab" type="button" data-sample="scan" aria-pressed="false">
+        <span>03</span><strong>Holo materialize</strong><small>Scan · resolve · pulse</small>
+      </button>
+      <button class="sample-tab is-active" type="button" data-sample="leader" aria-pressed="true">
+        <span>04</span><strong>Leader promotion</strong><small>Primary · rank change · award</small>
+      </button>
+      <button class="sample-tab" type="button" data-sample="finale" aria-pressed="false">
+        <span>05</span><strong>Champion finale</strong><small>Reveal · title · final score</small>
+      </button>
+    </nav>
+
+    <section class="preview-wrap" aria-labelledby="sample-title">
+      <div class="preview-stage" id="stage">
+        <div class="stage-grid" aria-hidden="true"></div>
+
+        <article class="sample-panel entrance-panel" data-panel="entrance" hidden aria-label="Jake character entrance sample">
+          <img src="./media/avatars/jake01.png" alt="Jake's blue aquatic alien avatar">
+          <div class="entrance-shade" aria-hidden="true"></div>
+          <div class="winner-copy winner-copy-left">
+            <span>Round victor</span>
+            <strong>Jake</strong>
+            <em>+100 credits</em>
+          </div>
+          <div class="corner-brackets" aria-hidden="true"></div>
+        </article>
+
+        <article class="sample-panel impact-panel" data-panel="impact" hidden aria-label="Lauren impact-drop sample">
+          <div class="impact-backdrop" aria-hidden="true"></div>
+          <div class="impact-ring impact-ring-one" aria-hidden="true"></div>
+          <div class="impact-ring impact-ring-two" aria-hidden="true"></div>
+          <div class="impact-card">
+            <img src="./media/avatars/lauren01.png" alt="Lauren's blue head-tail alien avatar">
+          </div>
+          <div class="impact-copy">
+            <span>Precision confirmed</span>
+            <strong>Lauren wins the round</strong>
+            <em>+100</em>
+          </div>
+        </article>
+
+        <article class="sample-panel scan-panel" data-panel="scan" hidden aria-label="Gaylynn holographic materialization sample">
+          <img src="./media/avatars/gaylynn02.png" alt="Gaylynn's cobalt alien avatar">
+          <div class="scan-tint" aria-hidden="true"></div>
+          <div class="scan-line" aria-hidden="true"></div>
+          <div class="scan-readout">
+            <span>Identity resolved</span>
+            <strong>Gaylynn</strong>
+            <em>Archive match · +100 credits</em>
+          </div>
+        </article>
+
+        <article class="sample-panel leader-panel" data-panel="leader" aria-label="Tim scoreboard leader promotion sample">
+          <header class="board-heading">
+            <span>Training standings</span>
+            <strong>Round complete</strong>
+          </header>
+          <div class="board-list" aria-label="Illustrative standings">
+            <div class="board-row board-row-winner">
+              <span class="rank">01</span>
+              <img src="./media/avatars/tim02.png" alt="Tim's long-eared green alien avatar">
+              <span class="board-name"><strong>Tim</strong><small>Advanced to first</small></span>
+              <span class="board-score"><strong id="leader-score">800</strong><small>credits</small></span>
+            </div>
+            <div class="board-row board-row-muted">
+              <span class="rank">02</span><span class="mock-avatar">L</span>
+              <span class="board-name"><strong>Lauren</strong><small>1 round won</small></span>
+              <span class="board-score"><strong>850</strong><small>credits</small></span>
+            </div>
+            <div class="board-row board-row-muted">
+              <span class="rank">03</span><span class="mock-avatar">J</span>
+              <span class="board-name"><strong>Jake</strong><small>2 rounds won</small></span>
+              <span class="board-score"><strong>700</strong><small>credits</small></span>
+            </div>
+          </div>
+          <div class="award-chip">Correct response <strong>+100</strong></div>
+        </article>
+
+        <article class="sample-panel finale-panel" data-panel="finale" hidden aria-label="Hazel session champion finale sample">
+          <img src="./media/avatars/hazel01.png" alt="Hazel's violet crystal-crowned alien avatar">
+          <div class="finale-vignette" aria-hidden="true"></div>
+          <div class="finale-sigil" aria-hidden="true"><i></i><i></i></div>
+          <div class="finale-copy">
+            <span>Session complete</span>
+            <p>Champion</p>
+            <strong>Hazel</strong>
+            <em>1,450 credits · 7 victories</em>
+          </div>
+        </article>
+
+        <div class="stage-scanlines" aria-hidden="true"></div>
+      </div>
+
+      <footer class="sample-meta">
+        <div>
+          <span class="meta-label">Now previewing</span>
+          <strong id="sample-title">Leader promotion</strong>
+          <p id="sample-description">The production moment stays inside the scoreboard: rank movement, portrait emphasis, and an animated credit award tell the story.</p>
+        </div>
+        <span class="key-hint">Keys 1–5 select · R replays</span>
+      </footer>
+    </section>
+
+    <footer class="lab-footer">
+      <span>Concept preview — not connected to game scoring</span>
+      <span>Avatar Transition Lab v1.0.0</span>
+    </footer>
+  </main>
+  <script src="./transition-samples.js"></script>
+</body>
+</html>
