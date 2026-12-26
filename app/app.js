@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.13.10";
+const APP_VERSION = "0.13.16";
 const launchParams = new URLSearchParams(location.search);
 const sandboxMode = launchParams.get("sandbox") === "1";
 const sandboxClientId = (launchParams.get("sandboxClient") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 64);
@@ -104,6 +104,7 @@ const contestantHeading = document.querySelector("#contestant-heading");
 const contestantBetPill = document.querySelector("#contestant-bet-pill");
 const choiceGrid = document.querySelector("#choice-grid");
 const contestantWait = document.querySelector("#contestant-wait");
+const contestantWaitTitle = document.querySelector("#contestant-wait-title");
 const contestantWaitSub = document.querySelector("#contestant-wait-sub");
 const contestantLinkStatus = document.querySelector("#contestant-link-status");
 
@@ -127,16 +128,16 @@ const contestantAvatarKey = "jediholotest-contestant-avatar-v1" + storageSuffix;
 const AVATARS = [
   { file: "jake01.png", player: "Jake", label: "Jake · Aquatic Pilot" },
   { file: "jake02.png", player: "Jake", label: "Jake · Silicate Surveyor" },
-  { file: "lauren01.png", player: "Lauren", label: "Lauren · Blue Scout" },
+  { file: "lauren01.png", player: "Lauren", label: "Lauren · Gill-Crest Pathfinder" },
   { file: "lauren02.png", player: "Lauren", label: "Lauren · Moth Xenobiologist" },
   { file: "tim01.png", player: "Tim", label: "Tim · Violet Navigator" },
-  { file: "tim02.png", player: "Tim", label: "Tim · Sage Navigator" },
+  { file: "tim02.png", player: "Tim", label: "Tim · Four-Breather Navigator" },
   { file: "gaylynn01.png", player: "Gaylynn", label: "Gaylynn · Golden Scholar" },
   { file: "gaylynn02.png", player: "Gaylynn", label: "Gaylynn · Cobalt Archivist" },
   { file: "hazel01.png", player: "Hazel", label: "Hazel · Crystal Crown" },
   { file: "hazel02.png", player: "Hazel", label: "Hazel · Jade Cartographer" }
 ];
-const AVATAR_VIDEO_IDS = new Set(["jake01", "jake02", "lauren02", "tim01", "gaylynn01", "gaylynn02", "hazel01", "hazel02"]);
+const AVATAR_VIDEO_IDS = new Set(["jake01", "jake02", "lauren01", "lauren02", "tim01", "tim02", "gaylynn01", "gaylynn02", "hazel01", "hazel02"]);
 const LEGACY_AVATARS = {
   "jake-01-rust-pilot.png": "jake01.png",
   "jake-02-aquatic-pilot.png": "jake01.png",
@@ -909,7 +910,19 @@ function renderScoreboard() {
         credits.append(deltaEl);
       }
 
-      row.append(rank, identity, credits);
+      const controls = document.createElement("div");
+      controls.className = "score-controls";
+      for (const delta of [-100, -25, 25, 100]) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "credit-btn" + (delta < 0 ? " is-minus" : "");
+        btn.textContent = (delta > 0 ? "+" : "") + delta;
+        btn.setAttribute("aria-label", (delta > 0 ? "Add " : "Subtract ") + Math.abs(delta) + " credits for " + c.name);
+        btn.addEventListener("click", () => adjustContestantCredits(c.id, delta));
+        controls.append(btn);
+      }
+
+      row.append(rank, identity, credits, controls);
       return row;
     })
   );
@@ -1237,8 +1250,6 @@ function renderContestant() {
     contestantWaitSub.hidden = false;
     contestantWaitSub.textContent =
       activeWager > 0 ? "Bet locked · +" + activeWager + " CR" : "Ready · No extra bet";
-  } else {
-    contestantWaitSub.hidden = true;
   }
   choiceGrid.querySelectorAll(".choice-btn").forEach(btn => {
     btn.disabled = !canSelect;
@@ -1277,7 +1288,22 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
     responseCount: Number(snap.responseCount) || 0,
     wagerCount: Number(snap.wagerCount) || 0,
     activeBetsCount: Number(snap.activeBetsCount) || 0,
+    wagers: snap.wagers && typeof snap.wagers === "object" ? snap.wagers : {},
     leaderBetPlaced: Boolean(snap.leaderBetPlaced),
+    serenityConfig: snap.serenityConfig && typeof snap.serenityConfig === "object" ? snap.serenityConfig : (serverState.serenityConfig || {}),
+    serenityCount: Number(snap.serenityCount) || 0,
+    serenityResults: Array.isArray(snap.serenityResults) ? snap.serenityResults : [],
+    hasSerenitySubmitted:
+      typeof snap.hasSerenitySubmitted === "boolean"
+        ? snap.hasSerenitySubmitted
+        : snap.roundId === prevRound
+          ? Boolean(serverState.hasSerenitySubmitted)
+          : false,
+    emotionScores: Array.isArray(snap.emotionScores) ? snap.emotionScores : [],
+    emotionChoiceCount: Number(snap.emotionChoiceCount) || 0,
+    emotionForcedActorId: typeof snap.emotionForcedActorId === "string" ? snap.emotionForcedActorId : "",
+    emotionForcedRevealAt: Number(snap.emotionForcedRevealAt) || 0,
+    emotionForcedTargetName: typeof snap.emotionForcedTargetName === "string" ? snap.emotionForcedTargetName : "",
     onboardingComplete:
       typeof snap.onboardingComplete === "boolean" ? snap.onboardingComplete : serverState.onboardingComplete,
     contestants: nextContestants,
@@ -1302,6 +1328,9 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
           ? serverState.myWager
           : 0
   };
+  if (typeof snap.hasResponded === "boolean" && !snap.hasResponded) {
+    saveSubmittedRound(-1);
+  }
   if (serverState.roundId !== submittedRoundId && serverState.phase === "prompt") {
     serverState.hasResponded = false;
   }
@@ -1345,15 +1374,22 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
 }
 
 async function fetchServerState() {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 4000) : null;
   try {
     const query = contestantActive ? "?clientId=" + encodeURIComponent(clientId) : "";
-    const res = await fetch(apiUrl("state") + query, { cache: "no-store" });
+    const res = await fetch(apiUrl("state") + query, {
+      cache: "no-store",
+      signal: controller ? controller.signal : undefined
+    });
     if (!res.ok) return false;
     const snap = await res.json();
     applyServerSnapshot(snap, true);
     return true;
   } catch {
     return false;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -1616,6 +1652,25 @@ async function startSync() {
     pollTimer = setInterval(fetchServerState, 1500);
   }
 }
+
+let lastRecoveryAt = 0;
+function recoverSync() {
+  const now = Date.now();
+  if (now - lastRecoveryAt < 500) return;
+  lastRecoveryAt = now;
+  if (!syncAvailable || !eventSource || eventSource.readyState !== EventSource.OPEN) {
+    startSync();
+  } else {
+    fetchServerState();
+  }
+}
+
+window.addEventListener("online", recoverSync);
+window.addEventListener("pageshow", recoverSync);
+window.addEventListener("focus", recoverSync);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) recoverSync();
+});
 
 async function submitContestantWager(amount) {
   if (!syncAvailable || serverState.mode !== "trivia" || serverState.phase !== "wager") return;
@@ -2324,8 +2379,8 @@ function updateSerenityMain() {
   if (serenitySegments) {
     serenitySegments.replaceChildren(
       ...SERENITY_ROUNDS.map((_, i) => {
-        const seg = document.createElement("span");
-        if (i <= serenityRoundIdx) seg.className = "on";
+        const seg = document.createElement("i");
+        seg.className = i === serenityRoundIdx ? "now" : i < serenityRoundIdx ? "done" : "";
         return seg;
       })
     );
@@ -2680,7 +2735,7 @@ async function finishSerenityTrial() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        clientId: contestantClientId,
+        clientId,
         roundId: submittedRound,
         elapsedMs,
         steadiness
@@ -2778,6 +2833,15 @@ let emotionLocalRoundId = 0;
 let emotionLocalChoice = null; // { action, targetName }
 let emotionForcedTimer = null;
 
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function emotionTemperament(rec) {
   const strikes = Number(rec.strikesDealt || 0);
   const hits = Number(rec.hitsTaken || 0);
@@ -2790,7 +2854,7 @@ function emotionTemperament(rec) {
 
 function renderEmotionTelemetry() {
   if (!emotionActive) return;
-  const snap = typeof lastServerState === "object" && lastServerState ? lastServerState : {};
+  const snap = typeof serverState === "object" && serverState ? serverState : {};
   const scores = Array.isArray(snap.emotionScores) ? snap.emotionScores : [];
   const choiceCount = Number(snap.emotionChoiceCount || 0);
 
@@ -2962,7 +3026,7 @@ function syncEmotionPad(serverState) {
         if (!emotionForcedTimer) {
           emotionForcedTimer = setTimeout(() => {
             emotionForcedTimer = null;
-            if (lastServerState) syncEmotionPad(lastServerState);
+            if (serverState) syncEmotionPad(serverState);
           }, Math.max(100, (revealAt - nowSec) * 1000 + 50));
         }
       } else if (isForcedActor && nowSec >= revealAt) {
@@ -3002,16 +3066,16 @@ function syncEmotionPad(serverState) {
 }
 
 async function sendEmotionAction(action, targetId = null, targetName = "") {
-  if (!lastServerState || !lastServerState.roundId) return;
+  if (!serverState || !serverState.roundId) return;
   emotionLocalChoice = { action, targetName };
-  syncEmotionPad(lastServerState);
+  syncEmotionPad(serverState);
   try {
     const res = await fetch(apiUrl("emotion"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        clientId: getClientId(),
-        roundId: lastServerState.roundId,
+        clientId,
+        roundId: serverState.roundId,
         action,
         targetId,
       }),
@@ -3057,12 +3121,13 @@ if ("serviceWorker" in navigator) {
 (function initModuleIntro() {
   const overlay = document.querySelector("#module-intro-overlay");
   const scene = document.querySelector("#module-intro-scene");
+  const familyPortrait = document.querySelector("#module-family-portrait");
   const content = document.querySelector("#module-intro-content");
   const titleEl = document.querySelector("#module-intro-title");
   const textEl = document.querySelector("#module-intro-text");
   const backBtn = document.querySelector("#module-intro-back");
   const beginBtn = document.querySelector("#module-intro-begin");
-  if (!overlay || !scene || !content || !titleEl || !textEl || !backBtn || !beginBtn) return;
+  if (!overlay || !scene || !familyPortrait || !content || !titleEl || !textEl || !backBtn || !beginBtn) return;
 
   const INTRO_IMAGE = "./media/transitions/transition01-landing-terrace.png";
 
@@ -3097,6 +3162,20 @@ if ("serviceWorker" in navigator) {
   let introTimer = 0;
   let pendingHash = "";
 
+  function renderFamilyPortrait() {
+    const contestants = activeContestants().filter(c => c && c.avatar);
+    familyPortrait.style.setProperty("--portrait-count", String(Math.max(1, contestants.length)));
+    familyPortrait.dataset.count = String(contestants.length);
+    familyPortrait.replaceChildren(...contestants.map(contestant => {
+      const image = document.createElement("img");
+      const id = avatarIdFromUrl(contestant.avatar);
+      image.src = `./media/avatar-fullbody/${id}.png`;
+      image.alt = "";
+      image.decoding = "async";
+      return image;
+    }));
+  }
+
   function closeIntro() {
     if (introTimer) {
       clearTimeout(introTimer);
@@ -3119,6 +3198,7 @@ if ("serviceWorker" in navigator) {
       titleEl.textContent = brief.title;
       textEl.textContent = brief.text;
       content.hidden = true;
+      renderFamilyPortrait();
       overlay.classList.remove("is-briefing");
       scene.style.setProperty("--module-intro-image", `url("${INTRO_IMAGE}")`);
       overlay.hidden = false;
