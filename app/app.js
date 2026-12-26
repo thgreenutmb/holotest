@@ -100,6 +100,10 @@ const wagerMinusBtn = document.querySelector("#wager-minus");
 const wagerPlusBtn = document.querySelector("#wager-plus");
 const wagerSubmitBtn = document.querySelector("#wager-submit-btn");
 const contestantChoices = document.querySelector("#contestant-choices");
+const contestantBriefing = document.querySelector("#contestant-briefing");
+const contestantBriefingImg = document.querySelector("#contestant-briefing-img");
+const contestantBriefingTitle = document.querySelector("#contestant-briefing-title");
+const contestantBriefingBody = document.querySelector("#contestant-briefing-body");
 const contestantHeading = document.querySelector("#contestant-heading");
 const contestantBetPill = document.querySelector("#contestant-bet-pill");
 const choiceGrid = document.querySelector("#choice-grid");
@@ -1005,13 +1009,83 @@ function renderContestant() {
     const showTitle = !contestantTitleDismissed;
     if (contestantTitleScreen) contestantTitleScreen.hidden = !showTitle;
     contestantJoinForm.hidden = showTitle;
+    const isBriefing =
+    syncAvailable &&
+    serverState.phase === "idle" &&
+    (serverState.mode === "cantina" ||
+      serverState.mode === "trivia" ||
+      serverState.mode === "serenity" ||
+      serverState.mode === "emotion");
+
+  if (isBriefing) {
     contestantWager.hidden = true;
+    contestantChoices.hidden = true;
+    contestantWait.hidden = true;
+    contestantBriefing.hidden = false;
+    if (serverState.mode === "cantina") {
+      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
+      contestantBriefingImg.hidden = false;
+      contestantBriefingTitle.textContent = "Cantina Search";
+      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
+    } else if (serverState.mode === "trivia") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Trivia Contest";
+      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
+    } else if (serverState.mode === "serenity") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Force Precision";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Emotion Recognition";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    }
+    return;
+  }
+  contestantBriefing.hidden = true;
+
+  contestantWager.hidden = true;
     contestantChoices.hidden = true;
     contestantWait.hidden = true;
     if (contestantSerenity) contestantSerenity.hidden = true;
 
   if (serverState.mode === "emotion") {
+    const isBriefing =
+    syncAvailable &&
+    serverState.phase === "idle" &&
+    (serverState.mode === "cantina" ||
+      serverState.mode === "trivia" ||
+      serverState.mode === "serenity" ||
+      serverState.mode === "emotion");
+
+  if (isBriefing) {
     contestantWager.hidden = true;
+    contestantChoices.hidden = true;
+    contestantWait.hidden = true;
+    contestantBriefing.hidden = false;
+    if (serverState.mode === "cantina") {
+      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
+      contestantBriefingImg.hidden = false;
+      contestantBriefingTitle.textContent = "Cantina Search";
+      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
+    } else if (serverState.mode === "trivia") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Trivia Contest";
+      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
+    } else if (serverState.mode === "serenity") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Force Precision";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Emotion Recognition";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    }
+    return;
+  }
+  contestantBriefing.hidden = true;
+
+  contestantWager.hidden = true;
     contestantChoices.hidden = true;
     if ((serverState.phase === "prompt" || serverState.phase === "reveal") && syncAvailable) {
       contestantWait.hidden = true;
@@ -1034,7 +1108,42 @@ function renderContestant() {
   contestantJoinForm.hidden = true;
   if (serverState.mode === "serenity") {
     if (contestantEmotion) contestantEmotion.hidden = true;
+    const isBriefing =
+    syncAvailable &&
+    serverState.phase === "idle" &&
+    (serverState.mode === "cantina" ||
+      serverState.mode === "trivia" ||
+      serverState.mode === "serenity" ||
+      serverState.mode === "emotion");
+
+  if (isBriefing) {
     contestantWager.hidden = true;
+    contestantChoices.hidden = true;
+    contestantWait.hidden = true;
+    contestantBriefing.hidden = false;
+    if (serverState.mode === "cantina") {
+      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
+      contestantBriefingImg.hidden = false;
+      contestantBriefingTitle.textContent = "Cantina Search";
+      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
+    } else if (serverState.mode === "trivia") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Trivia Contest";
+      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
+    } else if (serverState.mode === "serenity") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Force Precision";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Emotion Recognition";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    }
+    return;
+  }
+  contestantBriefing.hidden = true;
+
+  contestantWager.hidden = true;
     contestantChoices.hidden = true;
     const canPlaySerenity =
       syncAvailable &&
@@ -1050,7 +1159,42 @@ function renderContestant() {
       if (contestantSerenity) contestantSerenity.hidden = true;
 
   if (serverState.mode === "emotion") {
+    const isBriefing =
+    syncAvailable &&
+    serverState.phase === "idle" &&
+    (serverState.mode === "cantina" ||
+      serverState.mode === "trivia" ||
+      serverState.mode === "serenity" ||
+      serverState.mode === "emotion");
+
+  if (isBriefing) {
     contestantWager.hidden = true;
+    contestantChoices.hidden = true;
+    contestantWait.hidden = true;
+    contestantBriefing.hidden = false;
+    if (serverState.mode === "cantina") {
+      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
+      contestantBriefingImg.hidden = false;
+      contestantBriefingTitle.textContent = "Cantina Search";
+      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
+    } else if (serverState.mode === "trivia") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Trivia Contest";
+      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
+    } else if (serverState.mode === "serenity") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Force Precision";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Emotion Recognition";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    }
+    return;
+  }
+  contestantBriefing.hidden = true;
+
+  contestantWager.hidden = true;
     contestantChoices.hidden = true;
     if ((serverState.phase === "prompt" || serverState.phase === "reveal") && syncAvailable) {
       contestantWait.hidden = true;
@@ -1079,7 +1223,42 @@ function renderContestant() {
   if (contestantSerenity) contestantSerenity.hidden = true;
 
   if (serverState.mode === "emotion") {
+    const isBriefing =
+    syncAvailable &&
+    serverState.phase === "idle" &&
+    (serverState.mode === "cantina" ||
+      serverState.mode === "trivia" ||
+      serverState.mode === "serenity" ||
+      serverState.mode === "emotion");
+
+  if (isBriefing) {
     contestantWager.hidden = true;
+    contestantChoices.hidden = true;
+    contestantWait.hidden = true;
+    contestantBriefing.hidden = false;
+    if (serverState.mode === "cantina") {
+      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
+      contestantBriefingImg.hidden = false;
+      contestantBriefingTitle.textContent = "Cantina Search";
+      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
+    } else if (serverState.mode === "trivia") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Trivia Contest";
+      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
+    } else if (serverState.mode === "serenity") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Force Precision";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Emotion Recognition";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    }
+    return;
+  }
+  contestantBriefing.hidden = true;
+
+  contestantWager.hidden = true;
     contestantChoices.hidden = true;
     if ((serverState.phase === "prompt" || serverState.phase === "reveal") && syncAvailable) {
       contestantWait.hidden = true;
@@ -1179,6 +1358,41 @@ function renderContestant() {
     contestantWait.hidden = true;
     return;
   }
+
+  const isBriefing =
+    syncAvailable &&
+    serverState.phase === "idle" &&
+    (serverState.mode === "cantina" ||
+      serverState.mode === "trivia" ||
+      serverState.mode === "serenity" ||
+      serverState.mode === "emotion");
+
+  if (isBriefing) {
+    contestantWager.hidden = true;
+    contestantChoices.hidden = true;
+    contestantWait.hidden = true;
+    contestantBriefing.hidden = false;
+    if (serverState.mode === "cantina") {
+      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
+      contestantBriefingImg.hidden = false;
+      contestantBriefingTitle.textContent = "Cantina Search";
+      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
+    } else if (serverState.mode === "trivia") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Trivia Contest";
+      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
+    } else if (serverState.mode === "serenity") {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Force Precision";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    } else {
+      contestantBriefingImg.hidden = true;
+      contestantBriefingTitle.textContent = "Emotion Recognition";
+      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
+    }
+    return;
+  }
+  contestantBriefing.hidden = true;
 
   contestantWager.hidden = true;
   const canSelect =
@@ -1329,6 +1543,10 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
           : 0
   };
   if (typeof snap.hasResponded === "boolean" && !snap.hasResponded) {
+    saveSubmittedRound(-1);
+  }
+  if (Number(snap.responseCount) === 0 && serverState.phase === "prompt") {
+    serverState.hasResponded = false;
     saveSubmittedRound(-1);
   }
   if (serverState.roundId !== submittedRoundId && serverState.phase === "prompt") {
@@ -2166,10 +2384,11 @@ function setView() {
   const mainIdleRoute =
     nextRoute === "launcher" ||
     nextRoute === "onboarding" ||
-    nextRoute === "scoreboard" ||
-    nextRoute === "cantina";
+    nextRoute === "scoreboard";
   if (testActive) {
     pushMainState(phase, false, "holotest").then(() => startSync());
+  } else if (cantinaActive) {
+    pushMainState("idle", false, "cantina").then(() => startSync());
   } else if (triviaActive) {
     pushMainState(triviaPhase, false, "trivia").then(() => startSync());
   } else if (serenityActive) {

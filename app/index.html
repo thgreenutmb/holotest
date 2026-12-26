@@ -96,7 +96,9 @@
   </section>
 
   <section class="module-intro-overlay" id="module-intro-overlay" hidden aria-live="polite" aria-label="Module briefing">
-    <div class="module-intro-scene" id="module-intro-scene" aria-hidden="true"></div>
+    <div class="module-intro-scene" id="module-intro-scene" aria-hidden="true">
+      <div class="module-family-portrait" id="module-family-portrait"></div>
+    </div>
     <div class="module-intro-content" id="module-intro-content" hidden>
       <p class="eyebrow" id="module-intro-eyebrow">Trial Briefing</p>
       <h2 class="module-intro-title" id="module-intro-title"></h2>
@@ -165,6 +167,13 @@
         <p>No students enrolled yet.</p>
       </div>
     </div>
+    <footer class="scoreboard-footer">
+      <span class="scoreboard-note" id="scoreboard-sync-note"></span>
+      <div class="scoreboard-footer-actions">
+        <button type="button" class="archive-btn" id="scoreboard-reset-credits">Reset credits</button>
+        <button type="button" class="archive-btn archive-btn-danger" id="scoreboard-clear-roster">Clear roster</button>
+      </div>
+    </footer>
   </section>
 
   <section class="display is-prompt" id="display" hidden aria-label="Padawan holographic recognition test">
@@ -317,6 +326,11 @@
           <button type="button" class="choice-btn" data-choice="Saber">Saber</button>
           <button type="button" class="choice-btn" data-choice="Starfighter">Starfighter</button>
         </div>
+      </div>
+      <div class="contestant-briefing" id="contestant-briefing" hidden>
+        <img class="contestant-briefing-img" id="contestant-briefing-img" alt="" hidden>
+        <p class="contestant-heading" id="contestant-briefing-title"></p>
+        <p class="contestant-sub" id="contestant-briefing-body"></p>
       </div>
       <div class="contestant-wait" id="contestant-wait" hidden>
         <span class="prompt-reticle" aria-hidden="true"><i></i></span>
@@ -499,18 +513,20 @@
       </div>
     </div>
 
-    <div class="hud">
-      <div class="hud-top">
-        <a class="archive-link" href="#/" aria-label="Back to Training Archive">← Archive</a>
+    <div class="screen-effects"></div>
+    <header class="top">
+      <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>TEST OF EMOTION</span></div>
+      <div class="top-actions">
         <a class="archive-link" href="#/scoreboard" aria-label="Open scoreboard">Scoreboard</a>
-        <span class="title">Test of Emotion</span>
+        <a class="archive-link" href="#/" aria-label="Back to Training Archive">Archive</a>
         <button type="button" id="emotion-stop" class="archive-link" aria-label="Stop and score session">Stop</button>
-        <button type="button" id="emotion-reset" class="reset-btn" aria-label="Reset trial" title="Reset trial (R)">↻</button>
       </div>
-      <div class="hud-bottom">
-        <span class="hint" id="emotion-hint">Tap anywhere to begin</span>
-        <div class="progress"><div class="progress-label" id="emotion-progress">Trial 01</div></div>
-      </div>
+    </header>
+    <div class="brackets"><i></i><i></i><i></i><i></i></div>
+    <div class="bottom">
+      <div class="progress"><div class="progress-label" id="emotion-progress">Trial 01</div></div>
+      <span class="next" id="emotion-hint">Tap anywhere to begin</span>
+      <button type="button" id="emotion-reset" class="reset" aria-label="Reset trial" title="Reset trial (R)">↻</button>
     </div>
   </section>
 
