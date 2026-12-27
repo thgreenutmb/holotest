@@ -5,6 +5,7 @@ const FIVE_HOURS = 5 * 60 * 60 * 1000;
 const state = loadState();
 let jobs = [];
 let selectedName = state.selectedName || "";
+let promptMode = state.promptMode || "stinger";
 let countdownTimer = 0;
 
 const elements = {
@@ -12,6 +13,9 @@ const elements = {
   error: document.querySelector("#error-state"),
   errorCopy: document.querySelector("#error-copy"),
   list: document.querySelector("#job-list"),
+  previewWrap: document.querySelector("#preview-wrap"),
+  detail: document.querySelector(".job-detail"),
+  video: document.querySelector("#job-video"),
   image: document.querySelector("#job-image"),
   state: document.querySelector("#job-state"),
   id: document.querySelector("#job-id"),
@@ -41,12 +45,13 @@ function loadState() {
     return {
       schemaVersion: 1,
       selectedName: typeof parsed.selectedName === "string" ? parsed.selectedName : "",
+      promptMode: parsed.promptMode === "action" ? "action" : "stinger",
       requested: parsed.requested && typeof parsed.requested === "object" ? parsed.requested : {},
       nextResetAt: Number(parsed.nextResetAt) || 0,
       notifiedResetAt: Number(parsed.notifiedResetAt) || 0
     };
   } catch {
-    return {schemaVersion: 1, selectedName: "", requested: {}, nextResetAt: 0, notifiedResetAt: 0};
+    return {schemaVersion: 1, selectedName: "", promptMode: "stinger", requested: {}, nextResetAt: 0, notifiedResetAt: 0};
   }
 }
 
@@ -80,6 +85,12 @@ async function loadJobs({announce = false} = {}) {
     const data = await response.json();
     if (!Array.isArray(data.jobs) || data.jobs.length !== 10) throw new Error("Expected ten avatar jobs");
     jobs = data.jobs;
+    await Promise.all(jobs.map(async job => {
+      if (job.actionPrompt) return;
+      const promptResponse = await fetch(`./prompts/avatar-actions/${job.name}.txt`, {cache: "no-store"});
+      if (!promptResponse.ok) throw new Error(`Missing action prompt for ${job.name}`);
+      job.actionPrompt = await promptResponse.text();
+    }));
     if (!jobs.some(job => job.name === selectedName)) {
       selectedName = jobs.find(job => !isReady(job))?.name || jobs[0].name;
     }
@@ -127,20 +138,53 @@ function selectedJob() {
   return jobs.find(job => job.name === selectedName) || jobs[0];
 }
 
+function selectedPrompt(job) {
+  return promptMode === "action" ? job.actionPrompt : job.prompt;
+}
+
 function renderDetail() {
   const job = selectedJob();
   if (!job) return;
   const status = effectiveStatus(job);
+  const hasVideo = status === "imported" && Boolean(job.videoUrl);
+  elements.previewWrap.classList.toggle("has-video", hasVideo);
+  elements.detail.classList.toggle("has-video", hasVideo);
+  elements.image.hidden = hasVideo;
+  elements.video.hidden = !hasVideo;
   elements.image.src = job.imageUrl;
   elements.image.alt = `${job.player}'s ${job.label} avatar`;
+  elements.video.poster = job.imageUrl;
+  elements.video.setAttribute("aria-label", `${job.player}'s ${job.label} winner stinger preview`);
+  if (hasVideo) {
+    const fingerprint = job.details?.sha256?.slice(0, 12) || job.details?.editedAt || "current";
+    const source = `${job.videoUrl}?v=${encodeURIComponent(fingerprint)}`;
+    if (elements.video.dataset.source !== source) {
+      elements.video.dataset.source = source;
+      elements.video.src = source;
+      elements.video.load();
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        elements.video.play().catch(() => {});
+      }
+    }
+  } else {
+    elements.video.pause();
+    elements.video.removeAttribute("src");
+    elements.video.removeAttribute("data-source");
+    elements.video.load();
+  }
   elements.state.textContent = statusLabel(status);
   elements.state.className = `job-state is-${status}`;
   elements.id.textContent = job.name;
   elements.title.textContent = job.player;
   elements.label.textContent = job.label;
-  elements.prompt.textContent = job.prompt;
+  elements.prompt.textContent = selectedPrompt(job);
+  document.querySelector("#mode-stinger").classList.toggle("is-active", promptMode === "stinger");
+  document.querySelector("#mode-action").classList.toggle("is-active", promptMode === "action");
+  document.querySelector("#mode-stinger").setAttribute("aria-pressed", String(promptMode === "stinger"));
+  document.querySelector("#mode-action").setAttribute("aria-pressed", String(promptMode === "action"));
   elements.download.href = job.imageUrl;
   elements.download.download = `${job.name}.png`;
+  elements.download.textContent = job.referenceKind === "full-body" ? "Download full-body PNG" : "Download portrait";
   elements.importCommand.textContent = `python3 tools/avatar_videos.py import ~/Downloads/downloaded-video.mp4 ${job.name}`;
   const usesFallback = status === "fallback";
   elements.primaryActions.hidden = usesFallback;
@@ -155,6 +199,15 @@ function renderDetail() {
   const submitted = state.requested[job.name];
   document.querySelector("#mark-submitted").textContent = submitted ? "Submitted — restart 5h timer" : "Mark submitted + start 5h timer";
 }
+
+elements.video.addEventListener("error", () => {
+  if (elements.video.hidden) return;
+  elements.video.hidden = true;
+  elements.image.hidden = false;
+  elements.previewWrap.classList.remove("has-video");
+  elements.detail.classList.remove("has-video");
+  setMessage("The stinger preview could not play, so the reference image is shown instead.", true);
+});
 
 function renderProgress() {
   const imported = jobs.filter(job => job.status === "imported").length;
@@ -223,8 +276,24 @@ function notifyReady() {
 
 document.querySelector("#copy-prompt").addEventListener("click", () => {
   const job = selectedJob();
-  if (job) copyText(job.prompt, `${job.name} prompt copied.`);
+  if (job) copyText(selectedPrompt(job), `${job.name} ${promptMode} prompt copied.`);
 });
+
+document.querySelector("#prepare-gemini").addEventListener("click", () => {
+  const job = selectedJob();
+  if (!job) return;
+  window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
+  copyText(selectedPrompt(job), `${job.name} ${promptMode} prompt copied. Download and upload the reference PNG in Gemini.`);
+});
+
+for (const [id, mode] of [["#mode-stinger", "stinger"], ["#mode-action", "action"]]) {
+  document.querySelector(id).addEventListener("click", () => {
+    promptMode = mode;
+    state.promptMode = mode;
+    saveState();
+    renderDetail();
+  });
+}
 
 document.querySelector("#copy-command").addEventListener("click", () => {
   copyText(elements.importCommand.textContent, "Import command copied.");

@@ -1,0 +1,13 @@
+Create one silent 8-second 16:9 full-body image-to-video martial-arts clip using the uploaded tim02.png as the only character and design reference.
+
+IDENTITY LOCK
+Preserve Tim's exact recognizable face, deep indigo-blue skin with copper freckles, close-set eyes, wispy gray hair, tall oval cranium, three separated pale brow structures, four breathing openings in a vertical diamond, and two small circular auditory chambers flush to the skull. Preserve the muted stone-gray and deep-navy technical coat, copper fasteners, footwear, tall adult proportions, and exact tailoring. Do not add pointed ears, green skin, robes, compact proportions, or brighten the coat.
+
+ACTION — HOOK KICK (HURYO CHAGI)
+Show one precise classical taekwondo hook kick. From guard he pivots, chambers the rear knee, extends the leg slightly past the target line, then bends the knee and sweeps the heel horizontally across head height in a clean hooking arc. He recoils immediately, places the foot down under control, and returns to guard. The long coat follows with restrained believable motion and never hides the leg mechanics. One kick only.
+
+FRAMING AND LIGHTING
+Static wide full-body view with lateral clearance for the heel arc. Keep the full skull, hands, coat hem, and both feet inside frame. Match the cutout exactly: soft cool cyan key from camera-left, faint warm amber rim from camera-right, deep controlled shadows, and subdued fabric highlights. Do not brighten his face or clothing.
+
+BACKGROUND AND RESTRICTIONS
+Flat evenly colored neutral mid-gray background with no scenery, horizon, texture, smoke, particles, or moving shadows, suitable for later background removal. No camera movement, cuts, slow motion, added glow, other people, props, text, logos, or audio. No limb duplication, foot sliding, coat redesign, or anatomical morphing.

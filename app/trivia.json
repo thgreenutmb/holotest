@@ -1,0 +1,602 @@
+[
+  {
+    "id": "e01",
+    "difficulty": "easy",
+    "question": "What desert planet is Luke Skywalker's childhood home?",
+    "choices": [
+      "Jakku",
+      "Tatooine",
+      "Geonosis",
+      "Jedha"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e02",
+    "difficulty": "easy",
+    "question": "What is the name of Han Solo's YT-1300 freighter?",
+    "choices": [
+      "Ghost",
+      "Razor Crest",
+      "Outrider",
+      "Millennium Falcon"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "e03",
+    "difficulty": "easy",
+    "question": "On which swamp planet did Yoda train Luke Skywalker?",
+    "choices": [
+      "Endor",
+      "Naboo",
+      "Dagobah",
+      "Kashyyyk"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "e04",
+    "difficulty": "medium",
+    "question": "What color is Mace Windu's lightsaber blade?",
+    "choices": [
+      "Blue",
+      "Green",
+      "Purple",
+      "Yellow"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "e05",
+    "difficulty": "easy",
+    "question": "Who built the protocol droid C-3PO?",
+    "choices": [
+      "Owen Lars",
+      "Bail Organa",
+      "Obi-Wan Kenobi",
+      "Anakin Skywalker"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "e06",
+    "difficulty": "easy",
+    "question": "On which icy planet was the Rebel Alliance's Echo Base located?",
+    "choices": [
+      "Ilum",
+      "Crait",
+      "Starkiller Base",
+      "Hoth"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "e07",
+    "difficulty": "easy",
+    "question": "Which Sith Lord wielded a double-bladed red lightsaber on Naboo?",
+    "choices": [
+      "Darth Maul",
+      "Count Dooku",
+      "Darth Vader",
+      "Darth Bane"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "e08",
+    "difficulty": "easy",
+    "question": "Which forest moon held the second Death Star's shield generator?",
+    "choices": [
+      "Yavin 4",
+      "Endor",
+      "Scarif",
+      "Takodana"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e09",
+    "difficulty": "easy",
+    "question": "What crystal powers a Jedi's lightsaber?",
+    "choices": [
+      "Kyber crystal",
+      "Beskar core",
+      "Coaxium shard",
+      "Tibanna cell"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "e10",
+    "difficulty": "easy",
+    "question": "Who first began training Luke Skywalker in the ways of the Force?",
+    "choices": [
+      "Mace Windu",
+      "Qui-Gon Jinn",
+      "Bail Organa",
+      "Obi-Wan Kenobi"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "e11",
+    "difficulty": "easy",
+    "question": "Who is Luke Skywalker's twin sister?",
+    "choices": [
+      "Padmé Amidala",
+      "Leia Organa",
+      "Ahsoka Tano",
+      "Rey"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e12",
+    "difficulty": "easy",
+    "question": "What species is Chewbacca?",
+    "choices": [
+      "Ewok",
+      "Jawa",
+      "Wookiee",
+      "Rodian"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "e13",
+    "difficulty": "easy",
+    "question": "What is the name of the astromech droid who is C-3PO's longtime companion?",
+    "choices": [
+      "BB-8",
+      "R2-D2",
+      "Chopper",
+      "K-2SO"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e14",
+    "difficulty": "easy",
+    "question": "What small, furry species lives on the forest moon of Endor?",
+    "choices": [
+      "Ewoks",
+      "Gungans",
+      "Tuskens",
+      "Porgs"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "e15",
+    "difficulty": "easy",
+    "question": "Who was Obi-Wan Kenobi's Jedi Master?",
+    "choices": [
+      "Mace Windu",
+      "Qui-Gon Jinn",
+      "Count Dooku",
+      "Plo Koon"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e16",
+    "difficulty": "easy",
+    "question": "What planet is the homeworld of the Wookiees?",
+    "choices": [
+      "Kashyyyk",
+      "Mustafar",
+      "Alderaan",
+      "Bespin"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "e17",
+    "difficulty": "easy",
+    "question": "Which Tatooine crime lord kept Han Solo frozen in carbonite?",
+    "choices": [
+      "Greedo",
+      "Watto",
+      "Jabba the Hutt",
+      "Sebulba"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "e18",
+    "difficulty": "easy",
+    "question": "Which Rebel starfighter has wings that open into an X shape?",
+    "choices": [
+      "Y-wing",
+      "A-wing",
+      "X-wing",
+      "TIE Fighter"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "e19",
+    "difficulty": "easy",
+    "question": "Who says, \"It's a trap!\" during the Battle of Endor?",
+    "choices": [
+      "Lando Calrissian",
+      "Admiral Ackbar",
+      "Wedge Antilles",
+      "General Dodonna"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e20",
+    "difficulty": "easy",
+    "question": "What is the name of the Jedi weapon powered by a kyber crystal?",
+    "choices": [
+      "Blaster",
+      "Vibroblade",
+      "Bowcaster",
+      "Lightsaber"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "e21",
+    "difficulty": "easy",
+    "question": "Who is Darth Vader's son?",
+    "choices": [
+      "Han Solo",
+      "Luke Skywalker",
+      "Lando Calrissian",
+      "Obi-Wan Kenobi"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e22",
+    "difficulty": "easy",
+    "question": "What is the name of the Empire's planet-destroying battle station?",
+    "choices": [
+      "Star Destroyer",
+      "Death Star",
+      "Cloud City",
+      "Starkiller Base"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e23",
+    "difficulty": "easy",
+    "question": "Who is the Baron Administrator of Cloud City on Bespin?",
+    "choices": [
+      "Lando Calrissian",
+      "Biggs Darklighter",
+      "Grand Moff Tarkin",
+      "General Veers"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "e24",
+    "difficulty": "easy",
+    "question": "What color is Yoda's lightsaber blade?",
+    "choices": [
+      "Blue",
+      "Red",
+      "Green",
+      "Purple"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "e25",
+    "difficulty": "easy",
+    "question": "Which Sith Lord is the Emperor of the Galactic Empire?",
+    "choices": [
+      "Darth Maul",
+      "Count Dooku",
+      "Darth Palpatine",
+      "Darth Vader"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "e26",
+    "difficulty": "easy",
+    "question": "What is the name of the Force-sensitive child protected by Din Djarin in The Mandalorian?",
+    "choices": [
+      "Grogu",
+      "Omega",
+      "Ezra",
+      "Kylo"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "e27",
+    "difficulty": "easy",
+    "question": "Which bounty hunter wears green Mandalorian armor and uses a jetpack?",
+    "choices": [
+      "IG-88",
+      "Bossk",
+      "Boba Fett",
+      "Dengar"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "e28",
+    "difficulty": "easy",
+    "question": "What desert planet is Rey's homeworld in The Force Awakens?",
+    "choices": [
+      "Tatooine",
+      "Jakku",
+      "Geonosis",
+      "Lothal"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e29",
+    "difficulty": "easy",
+    "question": "What is the name of the standard-issue white-armored soldiers of the Galactic Empire?",
+    "choices": [
+      "Clone Troopers",
+      "Stormtroopers",
+      "Battle Droids",
+      "Rebel Commandos"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "e30",
+    "difficulty": "easy",
+    "question": "Which iconic phrase do Jedi use to wish someone good luck?",
+    "choices": [
+      "Live long and prosper",
+      "May the Force be with you",
+      "To infinity and beyond",
+      "So say we all"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "m01",
+    "difficulty": "medium",
+    "question": "Which Jedi Master trained Obi-Wan Kenobi?",
+    "choices": [
+      "Qui-Gon Jinn",
+      "Mace Windu",
+      "Plo Koon",
+      "Ki-Adi-Mundi"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "m02",
+    "difficulty": "medium",
+    "question": "Which planet is the homeworld of Chewbacca and the Wookiees?",
+    "choices": [
+      "Corellia",
+      "Kashyyyk",
+      "Dathomir",
+      "Mandalore"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "m03",
+    "difficulty": "medium",
+    "question": "Who was Anakin Skywalker's Padawan during the Clone Wars?",
+    "choices": [
+      "Ahsoka Tano",
+      "Barriss Offee",
+      "Ezra Bridger",
+      "Cal Kestis"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "m04",
+    "difficulty": "medium",
+    "question": "Which ocean planet housed the Republic's cloning facilities?",
+    "choices": [
+      "Mon Cala",
+      "Scarif",
+      "Kamino",
+      "Ahch-To"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "m05",
+    "difficulty": "medium",
+    "question": "What is the name of the cloud-bound mining colony run by Lando Calrissian?",
+    "choices": [
+      "Canto Bight",
+      "Mos Eisley",
+      "Cloud City",
+      "Tipoca City"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "m06",
+    "difficulty": "medium",
+    "question": "Which bounty hunter served as the genetic template for the clone army?",
+    "choices": [
+      "Jango Fett",
+      "Cad Bane",
+      "Bossk",
+      "IG-88"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "m07",
+    "difficulty": "medium",
+    "question": "What type of droid is R2-D2?",
+    "choices": [
+      "Protocol droid",
+      "Battle droid",
+      "Astromech droid",
+      "Assassin droid"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "m08",
+    "difficulty": "medium",
+    "question": "Which moon hosted the Rebel Alliance base in A New Hope?",
+    "choices": [
+      "Dantooine",
+      "Yavin 4",
+      "Lothal",
+      "Onderon"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "m09",
+    "difficulty": "medium",
+    "question": "Which city-covered planet hosted the Jedi Temple?",
+    "choices": [
+      "Alderaan",
+      "Coruscant",
+      "Hosnian Prime",
+      "Chandrila"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "m10",
+    "difficulty": "difficult",
+    "question": "What is the name of Boba Fett's Firespray starship?",
+    "choices": [
+      "Scimitar",
+      "Hound's Tooth",
+      "TIE Advanced",
+      "Slave I"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "d01",
+    "difficulty": "difficult",
+    "question": "What is the name of Count Dooku's Sith persona?",
+    "choices": [
+      "Darth Plagueis",
+      "Darth Tyranus",
+      "Darth Malak",
+      "Darth Revan"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "d02",
+    "difficulty": "difficult",
+    "question": "Which planet was the secret Imperial archive holding the Death Star plans?",
+    "choices": [
+      "Eadu",
+      "Jedha",
+      "Scarif",
+      "Wobani"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "d03",
+    "difficulty": "difficult",
+    "question": "What species is Grand Admiral Thrawn?",
+    "choices": [
+      "Chiss",
+      "Pantoran",
+      "Duros",
+      "Mirialan"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "d04",
+    "difficulty": "difficult",
+    "question": "Which Jedi Master was the chief librarian of the Jedi Archives on Coruscant?",
+    "choices": [
+      "Shaak Ti",
+      "Luminara Unduli",
+      "Depa Billaba",
+      "Jocasta Nu"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "d05",
+    "difficulty": "difficult",
+    "question": "What was the designation of the Clone Captain who served under Anakin Skywalker?",
+    "choices": [
+      "CC-2224",
+      "CT-7567",
+      "CT-5555",
+      "CC-3636"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "d06",
+    "difficulty": "difficult",
+    "question": "Which icy planet was the traditional Jedi site for The Gathering of kyber crystals?",
+    "choices": [
+      "Ilum",
+      "Mygeeto",
+      "Rhen Var",
+      "Orto Plutonia"
+    ],
+    "answer": 0
+  },
+  {
+    "id": "d07",
+    "difficulty": "difficult",
+    "question": "What is the name of the Republic capital city on Kamino?",
+    "choices": [
+      "Theed",
+      "Tipoca City",
+      "Coronet",
+      "Iziz"
+    ],
+    "answer": 1
+  },
+  {
+    "id": "d08",
+    "difficulty": "difficult",
+    "question": "Which lightsaber form is known for its acrobatic, aggressive style used by Yoda?",
+    "choices": [
+      "Form II · Makashi",
+      "Form III · Soresu",
+      "Form IV · Ataru",
+      "Form VI · Niman"
+    ],
+    "answer": 2
+  },
+  {
+    "id": "d09",
+    "difficulty": "difficult",
+    "question": "What is the name of Darth Vader's Executor-class Super Star Destroyer?",
+    "choices": [
+      "Devastator",
+      "Chimaera",
+      "Avenger",
+      "Executor"
+    ],
+    "answer": 3
+  },
+  {
+    "id": "d10",
+    "difficulty": "difficult",
+    "question": "Which volcanic planet in the Outer Rim is home to Darth Vader's fortress?",
+    "choices": [
+      "Mustafar",
+      "Sullust",
+      "Umbara",
+      "Dathomir"
+    ],
+    "answer": 0
+  }
+]

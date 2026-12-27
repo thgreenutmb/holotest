@@ -8,7 +8,6 @@ const statusEl = document.querySelector("#sandbox-status");
 const stateEl = document.querySelector("#main-state");
 const mainFrame = document.querySelector("#main-frame");
 const resetButton = document.querySelector("#sandbox-reset");
-const routeButtons = Array.from(document.querySelectorAll("[data-route]"));
 
 function setStatus(message, error = false) {
   statusEl.lastChild.textContent = " " + message;
@@ -40,9 +39,7 @@ function loadSandboxFrames(mainRoute = "/") {
   });
 }
 
-function selectRoute(route) {
-  routeButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.route === route)));
-}
+function selectRoute() {}
 
 async function fetchState() {
   const response = await fetch(API_ROOT + "state", {cache: "no-store"});
@@ -108,15 +105,6 @@ function resizeVirtualScreens() {
     screen.style.transform = `translate(${left}px,${top}px) scale(${scale})`;
   });
 }
-
-routeButtons.forEach(button => {
-  button.addEventListener("click", () => {
-    const route = button.dataset.route;
-    const hash = route === "launcher" ? "#/" : "#/" + route;
-    mainFrame.contentWindow.location.hash = hash;
-    routeButtons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
-  });
-});
 
 resetButton.addEventListener("click", resetSandbox);
 new ResizeObserver(resizeVirtualScreens).observe(document.querySelector(".lab-grid"));

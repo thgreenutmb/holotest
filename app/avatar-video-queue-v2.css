@@ -1,0 +1,59 @@
+.portrait-wrap {
+  width: 100%;
+  max-height: 68vh;
+  aspect-ratio: 2 / 3;
+  background: radial-gradient(circle at 50% 35%, #163026, #030604 72%);
+}
+
+.portrait-wrap img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.portrait-wrap video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #000;
+}
+
+.portrait-wrap.has-video {
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.job-detail.has-video {
+  grid-template-columns: minmax(320px, 46%) minmax(0, 1fr);
+}
+
+.workflow-import {
+  display: block;
+}
+
+.workflow-import .command-row {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.workflow-import .command-row code {
+  min-width: 0;
+}
+
+@media (max-width: 620px) {
+  .portrait-wrap {
+    width: min(66vw, 250px);
+  }
+
+  .portrait-wrap.has-video {
+    width: 100%;
+  }
+
+}
+
+@media (max-width: 880px) {
+  .job-detail.has-video {
+    grid-template-columns: 1fr;
+  }
+}

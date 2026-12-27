@@ -1,0 +1,13 @@
+Create one silent 8-second 16:9 full-body image-to-video martial-arts clip using the uploaded jake01.png as the only character and design reference.
+
+IDENTITY LOCK
+Preserve Jake's exact recognizable face, broad dark beard, short dark hair, turquoise-blue skin, darker facial markings, amber eyes, swept brow ridges, fin-like ears, clothing, footwear, equipment, and adult proportions. Keep the ear fins and brow ridges identical through every frame. Do not make him human, add animal traits, change his costume, or morph his anatomy.
+
+ACTION — FRONT SNAP KICK (AP CHAGI)
+Show one clean classical taekwondo front snap kick. He begins in a left fighting stance, raises the rear knee sharply into a compact chamber, snaps the lower leg forward with the ball of the foot aimed at solar-plexus height, recoils immediately to the same chamber, sets the foot down under control, then returns to guard. Make the chamber, extension, recoil, and landing anatomically clear. Hands stay in guard; torso remains tall. One kick only.
+
+FRAMING AND LIGHTING
+Lock the camera in a wide full-body view. Keep his entire anatomy, ear fins, hands, and both feet visible with generous clearance above, below, and on both sides throughout. Preserve the cutout's subdued cinematic lighting exactly: soft cool cyan key from camera-left, narrow warm amber rim from camera-right, deep controlled shadows, no global brightening.
+
+BACKGROUND AND RESTRICTIONS
+Use a flat, evenly colored neutral mid-gray background with no scenery, texture, horizon, smoke, particles, or moving shadows, suitable for later background removal. No camera movement, cuts, slow motion, extra people, props, weapons, text, logos, dialogue, music, sound effects, or audio track. Realistic weight, balance, cloth motion, and foot contact; no limb duplication, sliding feet, or impossible joints.

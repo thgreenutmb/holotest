@@ -1,0 +1,13 @@
+Create one silent 8-second 16:9 full-body image-to-video martial-arts clip using the uploaded jake02.png as the only character and design reference.
+
+IDENTITY LOCK
+Preserve Jake's exact recognizable face, beard, short hair, charcoal silicate skin, angular stone-like facial plates, thin cyan seams, luminous blue eyes, circular temple insets, pale jacket, clothing, footwear, and proportions. Every plate and seam remains fixed; he is a living alien, not a robot. Do not alter his costume or anatomy.
+
+ACTION — SIDE KICK (YOP CHAGI)
+Show one classical taekwondo side kick. He starts in guard, pivots the supporting foot, chambers the rear knee tightly across the body, turns the hip over, drives the heel straight sideways at chest height with the kicking foot blade horizontal, holds the full extension for a brief readable beat, recoils along the same line, and returns to a balanced fighting stance. Hands remain disciplined in guard. One kick only.
+
+FRAMING AND LIGHTING
+Static wide full-body camera, three-quarter view chosen so the chamber and heel line remain readable. Keep his whole head, hands, coat hem, and both feet inside frame throughout. Preserve the reference's low-key soft cyan light from camera-left and restrained amber rim from camera-right; keep the pale jacket subdued rather than glowing.
+
+BACKGROUND AND RESTRICTIONS
+Flat, evenly colored neutral mid-gray background without scenery, texture, horizon, particles, or moving shadows, suitable for later background removal. No camera motion, cuts, slow motion, added glow, extra people, props, weapons, text, logos, or audio. Realistic balance and coat movement; no detached plates, duplicated limbs, foot sliding, or anatomical distortion.

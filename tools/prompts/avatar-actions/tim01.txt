@@ -1,0 +1,13 @@
+Create one silent 8-second 16:9 full-body image-to-video martial-arts clip using the uploaded tim01.png as the only character and design reference.
+
+IDENTITY LOCK
+Preserve Tim's exact recognizable face, receding gray hair, subtle mauve skin, small fin-like ears, symmetrical pale forehead markings, brown eyes, layered dark navigator clothing, buckles, footwear, age, and proportions. Keep the ears and markings fixed. Do not make him more human, rejuvenate him, change his clothing, or morph his anatomy.
+
+ACTION — BACK KICK (DWI CHAGI)
+Show one powerful classical taekwondo back kick. From guard he looks over the kicking shoulder, pivots tightly, chambers the rear knee under the torso, drives the heel straight backward at mid-torso height without turning it into a spinning side kick, recoils on the same line, completes the turn, and returns to the original guard. Keep both hands controlled and his balance grounded. One kick only.
+
+FRAMING AND LIGHTING
+Static wide full-body camera at a readable three-quarter angle. Keep his head, both hands, clothing hem, and both feet fully visible throughout the rotation. Preserve the reference's warm command-deck cues balanced with the shared subdued cool-left key and narrow warm-right rim; maintain deep shadows and restrained highlights.
+
+BACKGROUND AND RESTRICTIONS
+Flat evenly colored neutral mid-gray background without scenery, texture, horizon, particles, or moving shadows, suitable for later background removal. No camera motion, cuts, slow motion, extra figures, props, weapons, text, logos, or audio. No sliding pivot, duplicated limbs, costume changes, or impossible joints.

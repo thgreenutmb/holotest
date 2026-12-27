@@ -7,7 +7,9 @@
   <title>Avatar Video Queue</title>
   <link rel="icon" href="./icon-192.png">
   <link rel="stylesheet" href="./avatar-video-queue.css">
+  <link rel="stylesheet" href="./avatar-video-queue-v2.css">
   <link rel="stylesheet" href="./avatar-video-queue-fallback.css">
+  <link rel="stylesheet" href="./avatar-video-queue-action.css">
 </head>
 <body>
   <main class="queue-shell">
@@ -15,7 +17,7 @@
       <div>
         <p class="eyebrow">Gemini companion workflow</p>
         <h1>Avatar Video Queue</h1>
-        <p class="intro">Prepare each image and prompt here. Upload and generate manually in Gemini, then import the downloaded MP4.</p>
+        <p class="intro">Choose an avatar and copy either its winner-stinger prompt or its full-body taekwondo action prompt. Both use the current full-body reference.</p>
       </div>
       <div class="header-actions">
         <a class="button button-primary" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Open Gemini ↗</a>
@@ -54,13 +56,14 @@
       <aside class="job-list-panel" aria-labelledby="job-list-title">
         <div class="panel-heading">
           <h2 id="job-list-title">Generation queue</h2>
-          <span>Verified videos and approved still fallbacks</span>
+          <span>Verified videos and pending replacements</span>
         </div>
         <div class="job-list" id="job-list"></div>
       </aside>
 
       <article class="job-detail" aria-labelledby="job-title">
-        <div class="portrait-wrap">
+        <div class="portrait-wrap" id="preview-wrap">
+          <video id="job-video" muted playsinline loop controls preload="metadata"></video>
           <img id="job-image" alt="">
           <span class="job-state" id="job-state">Pending</span>
         </div>
@@ -70,10 +73,15 @@
           <h2 id="job-title"></h2>
           <p class="job-label" id="job-label"></p>
 
+          <div class="prompt-mode" role="group" aria-label="Video prompt type">
+            <button class="prompt-mode-button is-active" id="mode-stinger" type="button" aria-pressed="true">Winner stinger</button>
+            <button class="prompt-mode-button" id="mode-action" type="button" aria-pressed="false">Taekwondo action</button>
+          </div>
+
           <div class="primary-actions">
-            <button class="button button-primary" id="copy-prompt" type="button">Copy prompt</button>
-            <a class="button" id="download-image" download>Download portrait</a>
-            <a class="button" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Open Gemini ↗</a>
+            <button class="button button-primary" id="prepare-gemini" type="button">Copy prompt + open Gemini ↗</button>
+            <button class="button" id="copy-prompt" type="button">Copy prompt</button>
+            <a class="button" id="download-image" download>Download full-body PNG</a>
           </div>
 
           <details class="prompt-details">
@@ -85,12 +93,12 @@
             <div>
               <span class="step-number">01</span>
               <strong>Generate manually</strong>
-              <p>Upload the downloaded portrait, paste the copied prompt, and start the video in Gemini.</p>
+              <p>Upload the downloaded full-body PNG, paste the copied prompt, and start the video in Gemini.</p>
             </div>
             <button class="button" id="mark-submitted" type="button">Mark submitted + start 5h timer</button>
           </section>
 
-          <section class="workflow-step">
+          <section class="workflow-step workflow-import">
             <div>
               <span class="step-number">02</span>
               <strong>Import the result</strong>
@@ -115,7 +123,7 @@
 
     <footer class="queue-footer">
       <span>The companion never signs in, uploads, or clicks Generate for you.</span>
-      <span>Avatar Video Queue v1.1.0</span>
+      <span>Avatar Video Queue v1.4.0</span>
     </footer>
   </main>
   <script src="./avatar-video-queue.js"></script>

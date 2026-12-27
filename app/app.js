@@ -39,6 +39,7 @@ const scoreboardList = document.querySelector("#scoreboard-list");
 const scoreboardEmpty = document.querySelector("#scoreboard-empty");
 const scoreboardSyncNote = document.querySelector("#scoreboard-sync-note");
 const scoreboardResetCredits = document.querySelector("#scoreboard-reset-credits");
+const scoreboardContinueBtn = document.querySelector("#scoreboard-continue");
 const scoreboardClearRoster = document.querySelector("#scoreboard-clear-roster");
 const groupPortraitOpen = document.querySelector("#group-portrait-open");
 
@@ -107,6 +108,22 @@ const contestantBriefingBody = document.querySelector("#contestant-briefing-body
 const contestantHeading = document.querySelector("#contestant-heading");
 const contestantBetPill = document.querySelector("#contestant-bet-pill");
 const choiceGrid = document.querySelector("#choice-grid");
+const contestantCantina = document.querySelector("#contestant-cantina");
+const contestantCantinaPrompt = document.querySelector("#contestant-cantina-prompt");
+const contestantCantinaScene = document.querySelector("#contestant-cantina-scene");
+const contestantCantinaImg = document.querySelector("#contestant-cantina-img");
+const cantinaContinueBtn = document.querySelector("#cantina-continue");
+const cantinaManageBtn = document.querySelector("#cantina-manage-btn");
+const cantinaManager = document.querySelector("#cantina-manager");
+const managerCloseBtn = document.querySelector("#manager-close");
+const managerSceneList = document.querySelector("#manager-scene-list");
+const managerStage = document.querySelector("#manager-stage");
+const managerImg = document.querySelector("#manager-img");
+const managerCircles = document.querySelector("#manager-circles");
+const managerTargetLabel = document.querySelector("#manager-target-label");
+const managerTargetRadius = document.querySelector("#manager-target-radius");
+const managerAddTargetBtn = document.querySelector("#manager-add-target");
+const managerTargetList = document.querySelector("#manager-target-list");
 const contestantWait = document.querySelector("#contestant-wait");
 const contestantWaitTitle = document.querySelector("#contestant-wait-title");
 const contestantWaitSub = document.querySelector("#contestant-wait-sub");
@@ -179,8 +196,19 @@ let selectedWager = 0;
 let lastWagerResetRound = -1;
 
 let syncAvailable = false;
-let eventSource = null;
 let pollTimer = null;
+let fetchInFlight = false;
+const syncChannel =
+  typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel(sandboxMode ? "holotest-sync-sandbox" : "holotest-sync-live")
+    : null;
+if (syncChannel) {
+  syncChannel.onmessage = event => {
+    if (event.data && typeof event.data === "object") {
+      applyServerSnapshot(event.data);
+    }
+  };
+}
 let serverState = {
   mode: "idle",
   phase: "idle",
@@ -189,7 +217,9 @@ let serverState = {
   responseCount: 0,
   wagerCount: 0,
   activeBetsCount: 0,
+  wagers: {},
   leaderBetPlaced: false,
+  betDifficulty: null,
   hasResponded: false,
   hasWagered: false,
   myWager: 0,
@@ -486,17 +516,26 @@ function buildFreshTriviaDecks(avoidId = null) {
 }
 
 function buildNormalTierPlan(length) {
-  const plan = [];
-  while (plan.length < length) {
-    plan.push(...shuffleArray(NORMAL_TRIVIA_TIERS));
+  if (length <= 0) return [];
+  if (length <= 2) return Array(length).fill("easy");
+  const start = ["easy", "easy"];
+  const endCount = length >= 8 ? 4 : 0;
+  const endPool = endCount ? shuffleArray(["easy", "easy", "difficult", "difficult"]) : [];
+  const middleCount = length - start.length - endCount;
+  const middle = [];
+  while (middle.length < middleCount) {
+    middle.push(...shuffleArray(NORMAL_TRIVIA_TIERS));
   }
-  return plan.slice(0, length);
+  return [...start, ...middle.slice(0, middleCount), ...endPool];
 }
 
-function drawTriviaQuestionId(preferExtreme) {
-  const preferredOrder = preferExtreme
-    ? ["extreme", "difficult", "medium", "easy"]
-    : [triviaTierPlan[triviaIndex] || "medium", "medium", "easy", "difficult", "extreme"];
+function drawTriviaQuestionId(forcedTier = null) {
+  const preferredOrder =
+    forcedTier === "difficult"
+      ? ["difficult", "extreme", "medium", "easy"]
+      : forcedTier === "easy"
+        ? ["easy", "medium", "difficult", "extreme"]
+        : [triviaTierPlan[triviaIndex] || "medium", "medium", "easy", "difficult", "extreme"];
 
   for (const tier of preferredOrder) {
     const allInTier = idsForTier(tier);
@@ -852,6 +891,7 @@ function renderOnboarding() {
 }
 
 function renderScoreboard() {
+  if (contestantActive && scoreboardContinueBtn) scoreboardContinueBtn.hidden = true;
   const list = activeContestants();
   const hasContestants = list.length > 0;
   scoreboardEmpty.hidden = hasContestants;
@@ -866,11 +906,20 @@ function renderScoreboard() {
   }
 
   const topCredits = hasContestants ? list[0].credits : 0;
+  const boardSig = JSON.stringify(list.map(c => [c.id, c.name, c.avatar, c.credits, c.lastDelta]));
+  if (scoreboardList.dataset.sig === boardSig) return;
+  scoreboardList.dataset.sig = boardSig;
+
+  const prevTops = new Map();
+  scoreboardList.querySelectorAll(".score-row[data-contestant-id]").forEach(el => {
+    prevTops.set(el.dataset.contestantId, el.getBoundingClientRect().top);
+  });
 
   scoreboardList.replaceChildren(
     ...list.map((c, idx) => {
       const row = document.createElement("div");
       row.className = "score-row" + (topCredits > 0 && c.credits === topCredits ? " is-leader" : "");
+      row.dataset.contestantId = c.id;
       row.dataset.contestantId = c.id;
 
       const rank = document.createElement("span");
@@ -902,10 +951,13 @@ function renderScoreboard() {
 
       const credits = document.createElement("div");
       credits.className = "score-credits";
-      credits.textContent = String(c.credits || 0);
-      const unit = document.createElement("small");
-      unit.textContent = "CR";
-      credits.append(unit);
+      if (Number.isFinite(c.lastReactionMs)) {
+        const reactEl = document.createElement("span");
+        reactEl.className = "score-last-delta";
+        const ms = Number(c.lastReactionMs);
+        reactEl.textContent = ms >= 1000 ? (ms / 1000).toFixed(2) + "s" : ms + "ms";
+        credits.append(reactEl);
+      }
       const lastDelta = Number(c.lastDelta) || 0;
       if (lastDelta !== 0) {
         const deltaEl = document.createElement("span");
@@ -913,23 +965,30 @@ function renderScoreboard() {
         deltaEl.textContent = (lastDelta > 0 ? "+" : "") + lastDelta;
         credits.append(deltaEl);
       }
+      credits.append(document.createTextNode(String(c.credits || 0)));
+      const unit = document.createElement("small");
+      unit.textContent = "CR";
+      credits.append(unit);
 
-      const controls = document.createElement("div");
-      controls.className = "score-controls";
-      for (const delta of [-100, -25, 25, 100]) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "credit-btn" + (delta < 0 ? " is-minus" : "");
-        btn.textContent = (delta > 0 ? "+" : "") + delta;
-        btn.setAttribute("aria-label", (delta > 0 ? "Add " : "Subtract ") + Math.abs(delta) + " credits for " + c.name);
-        btn.addEventListener("click", () => adjustContestantCredits(c.id, delta));
-        controls.append(btn);
-      }
-
-      row.append(rank, identity, credits, controls);
+      row.append(rank, identity, credits);
       return row;
     })
   );
+
+  if (prevTops.size > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    scoreboardList.querySelectorAll(".score-row[data-contestant-id]").forEach(el => {
+      const oldTop = prevTops.get(el.dataset.contestantId);
+      if (oldTop === undefined) return;
+      const dy = oldTop - el.getBoundingClientRect().top;
+      if (Math.abs(dy) < 2) return;
+      el.style.transform = `translateY(${dy}px)`;
+      el.style.transition = "none";
+      requestAnimationFrame(() => {
+        el.style.transition = "transform 480ms cubic-bezier(.22, 1, .36, 1)";
+        el.style.transform = "";
+      });
+    });
+  }
 }
 
 function renderResponseCounter() {
@@ -951,11 +1010,16 @@ function renderResponseCounter() {
   } else {
     const totalStudents = (serverState.contestants || []).length;
     const locked = serverState.wagerCount || 0;
-    const activeBets = serverState.activeBetsCount || 0;
     const readyPart = totalStudents > 0 ? "Ready · " + locked + " / " + totalStudents : "Ready · " + locked;
+    const wagers = serverState.wagers || {};
+    const betEntries = Object.entries(wagers)
+      .filter(([, amount]) => Number(amount) > 0)
+      .map(([cid, amount]) => {
+        const c = (serverState.contestants || []).find(item => item.id === cid);
+        return (c ? c.name : "Player") + " +" + amount + " CR";
+      });
     triviaWagerCounter.hidden = false;
-    triviaWagerCounter.textContent =
-      activeBets > 0 ? readyPart + " · " + activeBets + (activeBets === 1 ? " bet" : " bets") : readyPart;
+    triviaWagerCounter.textContent = betEntries.length ? readyPart + " · " + betEntries.join(" · ") : readyPart;
   }
 }
 
@@ -976,6 +1040,10 @@ function renderContestant() {
   if (!contestantActive) return;
 
   const joined = currentPadContestant();
+  if (joined && !savedContestantName && editingContestantName) {
+    editingContestantName = false;
+    contestantTitleDismissed = true;
+  }
   const needsJoin = editingContestantName || (!joined && !savedContestantName);
 
   contestantLinkStatus.textContent = syncAvailable ? "Linked" : "Offline";
@@ -1006,144 +1074,116 @@ function renderContestant() {
   }
 
   if (needsJoin) {
+    if (window._syncMirroredModuleIntro) window._syncMirroredModuleIntro(null, "idle");
     const showTitle = !contestantTitleDismissed;
     if (contestantTitleScreen) contestantTitleScreen.hidden = !showTitle;
     contestantJoinForm.hidden = showTitle;
-    const isBriefing =
-    syncAvailable &&
-    serverState.phase === "idle";
-
-  if (isBriefing) {
     contestantWager.hidden = true;
-    contestantChoices.hidden = true;
-    contestantWait.hidden = true;
-    contestantBriefing.hidden = false;
-    if (serverState.mode === "cantina") {
-      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
-      contestantBriefingImg.hidden = false;
-      contestantBriefingTitle.textContent = "Cantina Search";
-      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
-    } else if (serverState.mode === "trivia") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Trivia Contest";
-      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
-    } else if (serverState.mode === "serenity") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Force Precision";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else if (serverState.mode === "emotion") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Emotion Recognition";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Evaluation Suite";
-      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
-    }
-    return;
-  }
-  contestantBriefing.hidden = true;
-
-  contestantWager.hidden = true;
+    if (contestantBriefing) contestantBriefing.hidden = true;
     contestantChoices.hidden = true;
     contestantWait.hidden = true;
     if (contestantSerenity) contestantSerenity.hidden = true;
-
-  if (serverState.mode === "emotion") {
-    const isBriefing =
-    syncAvailable &&
-    serverState.phase === "idle";
-
-  if (isBriefing) {
-    contestantWager.hidden = true;
-    contestantChoices.hidden = true;
-    contestantWait.hidden = true;
-    contestantBriefing.hidden = false;
-    if (serverState.mode === "cantina") {
-      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
-      contestantBriefingImg.hidden = false;
-      contestantBriefingTitle.textContent = "Cantina Search";
-      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
-    } else if (serverState.mode === "trivia") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Trivia Contest";
-      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
-    } else if (serverState.mode === "serenity") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Force Precision";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else if (serverState.mode === "emotion") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Emotion Recognition";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Evaluation Suite";
-      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
-    }
-    return;
-  }
-  contestantBriefing.hidden = true;
-
-  contestantWager.hidden = true;
-    contestantChoices.hidden = true;
-    if ((serverState.phase === "prompt" || serverState.phase === "reveal") && syncAvailable) {
-      contestantWait.hidden = true;
-      if (contestantEmotion) contestantEmotion.hidden = false;
-      syncEmotionPad(serverState);
-    } else {
-      if (contestantEmotion) contestantEmotion.hidden = true;
-      contestantWait.hidden = false;
-      contestantWaitTitle.textContent = "Test of Emotion";
-      contestantWaitSub.textContent = "Stand by for the probe trial to begin.";
-      contestantWaitSub.hidden = false;
-    }
-    return;
-  }
-  if (contestantEmotion) contestantEmotion.hidden = true;
+    if (contestantEmotion) contestantEmotion.hidden = true;
     return;
   }
 
   if (contestantTitleScreen) contestantTitleScreen.hidden = true;
   contestantJoinForm.hidden = true;
-  if (serverState.mode === "serenity") {
-    if (contestantEmotion) contestantEmotion.hidden = true;
-    const isBriefing =
-    syncAvailable &&
-    serverState.phase === "idle";
+  if (contestantBriefing) contestantBriefing.hidden = true;
+  document.querySelectorAll(".archive-link").forEach(el => { el.hidden = true; });
+  if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = true;
 
-  if (isBriefing) {
+  if (syncAvailable && serverState.mode === "scoreboard") {
     contestantWager.hidden = true;
     contestantChoices.hidden = true;
     contestantWait.hidden = true;
-    contestantBriefing.hidden = false;
-    if (serverState.mode === "cantina") {
-      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
-      contestantBriefingImg.hidden = false;
-      contestantBriefingTitle.textContent = "Cantina Search";
-      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
-    } else if (serverState.mode === "trivia") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Trivia Contest";
-      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
-    } else if (serverState.mode === "serenity") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Force Precision";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else if (serverState.mode === "emotion") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Emotion Recognition";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Evaluation Suite";
-      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
+    contestantBriefing.hidden = true;
+    if (contestantCantina) contestantCantina.hidden = true;
+    if (scoreboard) {
+      scoreboard.hidden = false;
+      const topActions = scoreboard.querySelector(".scoreboard-top-actions");
+      if (topActions) topActions.hidden = true;
+      if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = true;
     }
     return;
   }
-  contestantBriefing.hidden = true;
+  if (scoreboard && contestantActive) {
+    scoreboard.hidden = true;
+  }
 
-  contestantWager.hidden = true;
+  if (syncAvailable && serverState.phase === "intro") {
+    contestantWager.hidden = true;
+    contestantChoices.hidden = true;
+    contestantWait.hidden = true;
+    if (contestantSerenity) contestantSerenity.hidden = true;
+    if (contestantEmotion) contestantEmotion.hidden = true;
+    if (window._syncMirroredModuleIntro) {
+      window._syncMirroredModuleIntro(serverState.mode, "intro");
+    }
+    return;
+  }
+
+  if (window._syncMirroredModuleIntro) {
+    window._syncMirroredModuleIntro(null, serverState.phase);
+  }
+
+  if (serverState.mode === "cantina") {
+    if (contestantEmotion) contestantEmotion.hidden = true;
+    contestantWager.hidden = true;
+    contestantChoices.hidden = true;
+    if (contestantSerenity) contestantSerenity.hidden = true;
+    if (serverState.phase === "idle") {
+      if (contestantCantina) contestantCantina.hidden = true;
+      contestantWait.hidden = true;
+      contestantBriefing.hidden = true;
+      if (cantinaModule) {
+        contestantPad.hidden = true;
+        cantinaModule.hidden = false;
+        cantinaBriefing.hidden = false;
+        cantinaSearch.hidden = true;
+        if (cantinaManager) cantinaManager.hidden = true;
+        const topActions = cantinaModule.querySelector(".cantina-top-actions");
+        if (topActions) topActions.hidden = true;
+        const beginBtn = document.querySelector("#begin-search");
+        if (beginBtn) beginBtn.hidden = true;
+      }
+      return;
+    }
+    if (cantinaModule && contestantActive) {
+      cantinaModule.hidden = true;
+      contestantPad.hidden = false;
+    }
+    const cfg = serverState.cantinaConfig || {};
+    const canTapCantina =
+      syncAvailable &&
+      serverState.phase === "prompt" &&
+      serverState.roundId > 0 &&
+      !serverState.hasCantinaTapped &&
+      cantinaTappedRoundId !== serverState.roundId;
+    if (canTapCantina) {
+      contestantWait.hidden = true;
+      if (contestantCantina) contestantCantina.hidden = false;
+      if (contestantCantinaPrompt) {
+        contestantCantinaPrompt.hidden = true;
+      }
+      if (contestantCantinaImg && cfg.sceneImage && contestantCantinaImg.getAttribute("src") !== cfg.sceneImage) {
+        contestantCantinaImg.src = cfg.sceneImage;
+      }
+      startCantinaClockForRound(serverState.roundId);
+    } else {
+      if (contestantCantina) contestantCantina.hidden = true;
+      contestantWait.hidden = false;
+      contestantWaitTitle.textContent = "Selection made";
+      contestantWaitSub.textContent = "Waiting for host to continue.";
+      contestantWaitSub.hidden = false;
+    }
+    return;
+  }
+  if (contestantCantina) contestantCantina.hidden = true;
+
+  if (serverState.mode === "serenity") {
+    if (contestantEmotion) contestantEmotion.hidden = true;
+    contestantWager.hidden = true;
     contestantChoices.hidden = true;
     const canPlaySerenity =
       syncAvailable &&
@@ -1157,59 +1197,6 @@ function renderContestant() {
       syncSerenityPad(serverState.serenityConfig || {}, serverState.roundId);
     } else {
       if (contestantSerenity) contestantSerenity.hidden = true;
-
-  if (serverState.mode === "emotion") {
-    const isBriefing =
-    syncAvailable &&
-    serverState.phase === "idle";
-
-  if (isBriefing) {
-    contestantWager.hidden = true;
-    contestantChoices.hidden = true;
-    contestantWait.hidden = true;
-    contestantBriefing.hidden = false;
-    if (serverState.mode === "cantina") {
-      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
-      contestantBriefingImg.hidden = false;
-      contestantBriefingTitle.textContent = "Cantina Search";
-      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
-    } else if (serverState.mode === "trivia") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Trivia Contest";
-      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
-    } else if (serverState.mode === "serenity") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Force Precision";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else if (serverState.mode === "emotion") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Emotion Recognition";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Evaluation Suite";
-      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
-    }
-    return;
-  }
-  contestantBriefing.hidden = true;
-
-  contestantWager.hidden = true;
-    contestantChoices.hidden = true;
-    if ((serverState.phase === "prompt" || serverState.phase === "reveal") && syncAvailable) {
-      contestantWait.hidden = true;
-      if (contestantEmotion) contestantEmotion.hidden = false;
-      syncEmotionPad(serverState);
-    } else {
-      if (contestantEmotion) contestantEmotion.hidden = true;
-      contestantWait.hidden = false;
-      contestantWaitTitle.textContent = "Test of Emotion";
-      contestantWaitSub.textContent = "Stand by for the probe trial to begin.";
-      contestantWaitSub.hidden = false;
-    }
-    return;
-  }
-  if (contestantEmotion) contestantEmotion.hidden = true;
       contestantWait.hidden = false;
       contestantWaitTitle.textContent = "Wait";
       contestantWaitSub.textContent =
@@ -1223,42 +1210,7 @@ function renderContestant() {
   if (contestantSerenity) contestantSerenity.hidden = true;
 
   if (serverState.mode === "emotion") {
-    const isBriefing =
-    syncAvailable &&
-    serverState.phase === "idle";
-
-  if (isBriefing) {
     contestantWager.hidden = true;
-    contestantChoices.hidden = true;
-    contestantWait.hidden = true;
-    contestantBriefing.hidden = false;
-    if (serverState.mode === "cantina") {
-      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
-      contestantBriefingImg.hidden = false;
-      contestantBriefingTitle.textContent = "Cantina Search";
-      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
-    } else if (serverState.mode === "trivia") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Trivia Contest";
-      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
-    } else if (serverState.mode === "serenity") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Force Precision";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else if (serverState.mode === "emotion") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Emotion Recognition";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Evaluation Suite";
-      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
-    }
-    return;
-  }
-  contestantBriefing.hidden = true;
-
-  contestantWager.hidden = true;
     contestantChoices.hidden = true;
     if ((serverState.phase === "prompt" || serverState.phase === "reveal") && syncAvailable) {
       contestantWait.hidden = true;
@@ -1274,6 +1226,7 @@ function renderContestant() {
     return;
   }
   if (contestantEmotion) contestantEmotion.hidden = true;
+
   const isTriviaMode = serverState.mode === "trivia";
   const hasWagered = serverState.hasWagered || wageredRoundId === serverState.roundId;
   const canWager =
@@ -1334,21 +1287,17 @@ function renderContestant() {
       })
     );
 
+    const maxBet = Math.max(0, Math.floor(availableCredits * 0.2));
+    selectedWager = Math.min(selectedWager, maxBet);
     wagerAmountDisplay.textContent = selectedWager > 0 ? "+" + selectedWager + " CR" : "0 CR";
-    wagerAvailable.textContent = "Available: " + availableCredits + " CR";
+    wagerAvailable.textContent = "Max bet: " + maxBet + " CR (20% of " + availableCredits + " CR)";
     wagerChips.forEach(chip => {
-      const val = chip.dataset.wager;
-      if (val === "all") {
-        chip.disabled = availableCredits <= 0;
-        chip.classList.toggle("is-active", availableCredits > 0 && selectedWager === availableCredits);
-      } else {
-        const num = Number(val);
-        chip.disabled = num > availableCredits;
-        chip.classList.toggle("is-active", selectedWager === num);
-      }
+      const num = Number(chip.dataset.wager);
+      chip.disabled = num > maxBet;
+      chip.classList.toggle("is-active", selectedWager === num);
     });
     wagerMinusBtn.disabled = selectedWager <= 0;
-    wagerPlusBtn.disabled = selectedWager >= availableCredits;
+    wagerPlusBtn.disabled = selectedWager >= maxBet;
     wagerSubmitBtn.disabled = false;
     wagerSubmitBtn.textContent =
       selectedWager > 0 ? "Lock In Bet (+" + selectedWager + " CR)" : "No Extra Bet (0 CR)";
@@ -1358,41 +1307,6 @@ function renderContestant() {
     contestantWait.hidden = true;
     return;
   }
-
-  const isBriefing =
-    syncAvailable &&
-    serverState.phase === "idle";
-
-  if (isBriefing) {
-    contestantWager.hidden = true;
-    contestantChoices.hidden = true;
-    contestantWait.hidden = true;
-    contestantBriefing.hidden = false;
-    if (serverState.mode === "cantina") {
-      contestantBriefingImg.src = "./media/cantina/veyruun-portrait.png";
-      contestantBriefingImg.hidden = false;
-      contestantBriefingTitle.textContent = "Cantina Search";
-      contestantBriefingBody.textContent = "Memorize this visitor. Watch the main screen for the cantina scene.";
-    } else if (serverState.mode === "trivia") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Trivia Contest";
-      contestantBriefingBody.textContent = "Get ready — wager and question options will appear when the host begins.";
-    } else if (serverState.mode === "serenity") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Force Precision";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else if (serverState.mode === "emotion") {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Emotion Recognition";
-      contestantBriefingBody.textContent = "Watch the main screen for instructions.";
-    } else {
-      contestantBriefingImg.hidden = true;
-      contestantBriefingTitle.textContent = "Evaluation Suite";
-      contestantBriefingBody.textContent = "Waiting for the host to select a training module.";
-    }
-    return;
-  }
-  contestantBriefing.hidden = true;
 
   contestantWager.hidden = true;
   const canSelect =
@@ -1447,14 +1361,8 @@ function renderContestant() {
   if (!canSelect) {
     if (serverState.phase === "prompt" && (serverState.hasResponded || submittedRoundId === serverState.roundId)) {
       contestantWaitTitle.textContent = "Selection made";
-      contestantWaitSub.textContent = window._lastSubmittedChoice || "";
+      contestantWaitSub.textContent = window._lastSubmittedChoice ? "Selected: " + window._lastSubmittedChoice : "";
       contestantWaitSub.hidden = !window._lastSubmittedChoice;
-    } else if (serverState.phase === "reveal" && joined) {
-      const delta = Number(joined.lastDelta) || 0;
-      const won = joined.lastResult === "correct" || joined.lastResult === "wager-win" || delta > 0;
-      contestantWaitTitle.textContent = won ? "Correct!" : "Incorrect";
-      contestantWaitSub.textContent = won ? "+" + delta + " CR" : (delta < 0 ? delta + " CR" : "0 CR");
-      contestantWaitSub.hidden = false;
     } else {
       contestantWaitTitle.textContent = "Wait";
       contestantWaitSub.hidden = true;
@@ -1503,10 +1411,21 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
     wagerCount: Number(snap.wagerCount) || 0,
     activeBetsCount: Number(snap.activeBetsCount) || 0,
     wagers: snap.wagers && typeof snap.wagers === "object" ? snap.wagers : {},
+    wagers: snap.wagers && typeof snap.wagers === "object" ? snap.wagers : {},
     leaderBetPlaced: Boolean(snap.leaderBetPlaced),
+    betDifficulty: snap.betDifficulty || null,
     serenityConfig: snap.serenityConfig && typeof snap.serenityConfig === "object" ? snap.serenityConfig : (serverState.serenityConfig || {}),
     serenityCount: Number(snap.serenityCount) || 0,
     serenityResults: Array.isArray(snap.serenityResults) ? snap.serenityResults : [],
+    cantinaConfig: snap.cantinaConfig && typeof snap.cantinaConfig === "object" ? snap.cantinaConfig : (serverState.cantinaConfig || {}),
+    cantinaTapCount: Number(snap.cantinaTapCount) || 0,
+    cantinaHits: Array.isArray(snap.cantinaHits) ? snap.cantinaHits : [],
+    hasCantinaTapped:
+      typeof snap.hasCantinaTapped === "boolean"
+        ? snap.hasCantinaTapped
+        : snap.roundId === prevRound
+          ? Boolean(serverState.hasCantinaTapped)
+          : false,
     hasSerenitySubmitted:
       typeof snap.hasSerenitySubmitted === "boolean"
         ? snap.hasSerenitySubmitted
@@ -1556,6 +1475,7 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
     serverState.hasWagered = false;
   }
   saveLocalContestants(serverState.contestants);
+  renderCantinaHost();
   if (serverState.onboardingComplete) {
     saveOnboardingComplete(true);
   } else if (serverState.contestants.length === 0) {
@@ -1587,11 +1507,26 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
     return;
   }
 
-  renderAllRosterViews();
+  const snapSig = JSON.stringify([
+    serverState.mode,
+    serverState.phase,
+    serverState.roundId,
+    serverState.responseCount,
+    serverState.onboardingComplete,
+    serverState.hasResponded,
+    serverState.contestants,
+    serverState.contestant
+  ]);
+  if (snapSig !== window._lastRenderSnapSig) {
+    window._lastRenderSnapSig = snapSig;
+    renderAllRosterViews();
+  }
   window.HolotestCelebrations?.handleSnapshot(previousState, serverState, {fromInitialFetch, contestantActive});
 }
 
 async function fetchServerState() {
+  if (fetchInFlight) return syncAvailable;
+  fetchInFlight = true;
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), 4000) : null;
   try {
@@ -1607,6 +1542,7 @@ async function fetchServerState() {
   } catch {
     return false;
   } finally {
+    fetchInFlight = false;
     if (timer) clearTimeout(timer);
   }
 }
@@ -1629,6 +1565,8 @@ async function pushMainState(targetPhase, resetRound = false, modeOverride = nul
         payload.choices = item.choices;
         payload.correctChoice = item.choices[item.answer] || null;
       }
+    } else if (mode === "cantina" && extra && extra.cantinaConfig) {
+      payload.cantinaConfig = extra.cantinaConfig;
     } else if (mode === "serenity") {
       payload.serenityConfig = currentSerenityRound();
     } else if (mode === "emotion" && extra && extra.emotionConfig) {
@@ -1642,6 +1580,7 @@ async function pushMainState(targetPhase, resetRound = false, modeOverride = nul
     if (!res.ok) return;
     const snap = await res.json();
     applyServerSnapshot(snap);
+    if (syncChannel) syncChannel.postMessage(snap);
   } catch {
     // Standalone/offline mode: silently ignore when LAN server is absent.
   }
@@ -1670,7 +1609,20 @@ async function addContestantFromHost(rawName, avatar = selectedOnboardingAvatar)
       { id: "local-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6), name, avatar, credits: 0, correct: 0, joinedAt: Date.now(), source: "host" }
     ]);
   }
-  renderAllRosterViews();
+  const snapSig = JSON.stringify([
+    serverState.mode,
+    serverState.phase,
+    serverState.roundId,
+    serverState.responseCount,
+    serverState.onboardingComplete,
+    serverState.hasResponded,
+    serverState.contestants,
+    serverState.contestant
+  ]);
+  if (snapSig !== window._lastRenderSnapSig) {
+    window._lastRenderSnapSig = snapSig;
+    renderAllRosterViews();
+  }
 }
 
 async function removeContestant(id) {
@@ -1690,7 +1642,20 @@ async function removeContestant(id) {
   const remaining = localContestants.filter(c => c.id !== id);
   saveLocalContestants(remaining);
   if (remaining.length === 0) saveOnboardingComplete(false);
-  renderAllRosterViews();
+  const snapSig = JSON.stringify([
+    serverState.mode,
+    serverState.phase,
+    serverState.roundId,
+    serverState.responseCount,
+    serverState.onboardingComplete,
+    serverState.hasResponded,
+    serverState.contestants,
+    serverState.contestant
+  ]);
+  if (snapSig !== window._lastRenderSnapSig) {
+    window._lastRenderSnapSig = snapSig;
+    renderAllRosterViews();
+  }
 }
 
 async function adjustContestantCredits(id, delta) {
@@ -1710,7 +1675,20 @@ async function adjustContestantCredits(id, delta) {
   saveLocalContestants(
     localContestants.map(c => (c.id === id ? { ...c, credits: Math.max(0, (c.credits || 0) + delta) } : c))
   );
-  renderAllRosterViews();
+  const snapSig = JSON.stringify([
+    serverState.mode,
+    serverState.phase,
+    serverState.roundId,
+    serverState.responseCount,
+    serverState.onboardingComplete,
+    serverState.hasResponded,
+    serverState.contestants,
+    serverState.contestant
+  ]);
+  if (snapSig !== window._lastRenderSnapSig) {
+    window._lastRenderSnapSig = snapSig;
+    renderAllRosterViews();
+  }
 }
 
 async function resetAllCredits() {
@@ -1729,7 +1707,20 @@ async function resetAllCredits() {
     } catch {}
   }
   saveLocalContestants(localContestants.map(c => ({ ...c, credits: 0, correct: 0 })));
-  renderAllRosterViews();
+  const snapSig = JSON.stringify([
+    serverState.mode,
+    serverState.phase,
+    serverState.roundId,
+    serverState.responseCount,
+    serverState.onboardingComplete,
+    serverState.hasResponded,
+    serverState.contestants,
+    serverState.contestant
+  ]);
+  if (snapSig !== window._lastRenderSnapSig) {
+    window._lastRenderSnapSig = snapSig;
+    renderAllRosterViews();
+  }
 }
 
 async function clearAllContestants() {
@@ -1748,7 +1739,20 @@ async function clearAllContestants() {
     } catch {}
   } else {
     saveLocalContestants([]);
+    const snapSig = JSON.stringify([
+    serverState.mode,
+    serverState.phase,
+    serverState.roundId,
+    serverState.responseCount,
+    serverState.onboardingComplete,
+    serverState.hasResponded,
+    serverState.contestants,
+    serverState.contestant
+  ]);
+  if (snapSig !== window._lastRenderSnapSig) {
+    window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+  }
   }
   location.hash = "#/onboarding";
 }
@@ -1823,10 +1827,6 @@ async function announceAvatarSelection() {
 }
 
 function stopSync() {
-  if (eventSource) {
-    eventSource.close();
-    eventSource = null;
-  }
   if (pollTimer) {
     clearInterval(pollTimer);
     pollTimer = null;
@@ -1838,37 +1838,28 @@ async function startSync() {
   const ok = await fetchServerState();
   if (!ok) {
     syncAvailable = false;
+    const snapSig = JSON.stringify([
+    serverState.mode,
+    serverState.phase,
+    serverState.roundId,
+    serverState.responseCount,
+    serverState.onboardingComplete,
+    serverState.hasResponded,
+    serverState.contestants,
+    serverState.contestant
+  ]);
+  if (snapSig !== window._lastRenderSnapSig) {
+    window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+  }
     if (contestantActive || onboardingActive || scoreboardActive) {
       pollTimer = setInterval(async () => {
         if (await fetchServerState()) startSync();
-      }, 2500);
+      }, 1500);
     }
     return;
   }
-
-  if (typeof EventSource !== "undefined") {
-    eventSource = new EventSource(apiUrl("events"));
-    eventSource.onmessage = event => {
-      try {
-        applyServerSnapshot(JSON.parse(event.data));
-      } catch {}
-    };
-    eventSource.onerror = () => {
-      if (!pollTimer) {
-        pollTimer = setInterval(fetchServerState, 2500);
-      }
-    };
-    eventSource.onopen = () => {
-      if (pollTimer) {
-        clearInterval(pollTimer);
-        pollTimer = null;
-      }
-      fetchServerState();
-    };
-  } else {
-    pollTimer = setInterval(fetchServerState, 1500);
-  }
+  pollTimer = setInterval(fetchServerState, 800);
 }
 
 let lastRecoveryAt = 0;
@@ -1876,7 +1867,7 @@ function recoverSync() {
   const now = Date.now();
   if (now - lastRecoveryAt < 500) return;
   lastRecoveryAt = now;
-  if (!syncAvailable || !eventSource || eventSource.readyState !== EventSource.OPEN) {
+  if (!syncAvailable || typeof eventSource === "undefined" || !eventSource || eventSource.readyState !== EventSource.OPEN) {
     startSync();
   } else {
     fetchServerState();
@@ -1961,7 +1952,7 @@ if (scoreboardClearRoster) {
 }
 
 groupPortraitOpen.addEventListener("click", () => {
-  window.HolotestCelebrations?.showGroup(activeContestants());
+  window.HolotestGroupSplash?.();
 });
 
 contestantJoinForm.addEventListener("submit", event => {
@@ -2197,6 +2188,11 @@ function step(reset = false) {
     startNewRound = true;
   } else if (phase === "prompt") {
     phase = "reveal";
+  } else if (testActive && phase === "reveal" && !returnToHolotestFromScoreboard) {
+    returnToHolotestFromScoreboard = true;
+    if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = false;
+    location.hash = "#/scoreboard";
+    return;
   } else {
     const previous = order[index];
     if (index === order.length - 1) {
@@ -2253,9 +2249,7 @@ function updateTrivia() {
   const item = currentTriviaItem();
   triviaEyebrow.textContent = "Question " + numStr;
   const tier = item && item.difficulty ? item.difficulty : "medium";
-  triviaDifficulty.hidden = false;
-  triviaDifficulty.textContent = tier.toUpperCase();
-  triviaDifficulty.className = "trivia-difficulty is-" + tier;
+  triviaDifficulty.hidden = true;
   triviaQuestion.textContent = item ? item.question : "";
   triviaAnswerReveal.hidden = isPrompt;
   if (!isPrompt && item) {
@@ -2284,8 +2278,8 @@ function triviaStep(reset = false) {
     currentTriviaId = null;
     startNewRound = true;
   } else if (triviaPhase === "wager") {
-    const leaderBet = syncAvailable && Boolean(serverState.leaderBetPlaced);
-    currentTriviaId = drawTriviaQuestionId(leaderBet);
+    const forcedTier = syncAvailable ? serverState.betDifficulty : null;
+    currentTriviaId = drawTriviaQuestionId(forcedTier);
     triviaPhase = "prompt";
   } else if (triviaPhase === "prompt") {
     triviaPhase = "reveal";
@@ -2370,7 +2364,7 @@ function setView() {
           : contestantActive
         ? "Student Pad · Evaluation Suite"
         : cantinaActive
-          ? "Force Precision · Evaluation Suite"
+          ? "Force Reaction · Evaluation Suite"
           : scoreboardActive
             ? "Scoreboard · Evaluation Suite"
             : onboardingActive
@@ -2379,14 +2373,38 @@ function setView() {
 
   syncMedia();
   if (triviaActive) updateTrivia();
-  renderAllRosterViews();
+  const snapSig = JSON.stringify([
+    serverState.mode,
+    serverState.phase,
+    serverState.roundId,
+    serverState.responseCount,
+    serverState.onboardingComplete,
+    serverState.hasResponded,
+    serverState.contestants,
+    serverState.contestant
+  ]);
+  if (snapSig !== window._lastRenderSnapSig) {
+    window._lastRenderSnapSig = snapSig;
+    renderAllRosterViews();
+  }
 
   const mainIdleRoute =
     nextRoute === "launcher" ||
-    nextRoute === "onboarding" ||
-    nextRoute === "scoreboard";
+    nextRoute === "onboarding";
   if (testActive) {
-    pushMainState(phase, false, "holotest").then(() => startSync());
+    if (prevRoute !== "holotest") {
+      step(true);
+      startSync();
+    } else {
+      pushMainState(phase, false, "holotest").then(() => startSync());
+    }
+  } else if (scoreboardActive) {
+    pushMainState("idle", false, "scoreboard").then(() => startSync());
+  } else if (cantinaActive && resumeCantinaSearch) {
+    resumeCantinaSearch = false;
+    beginCantinaSearch();
+    startSync();
+    setViewSkipBriefing = true;
   } else if (cantinaActive) {
     pushMainState("idle", false, "cantina").then(() => startSync());
   } else if (triviaActive) {
@@ -2407,7 +2425,8 @@ function setView() {
   } else {
     stopSync();
   }
-  if (enteringCantina) showCantinaBriefing();
+  if (enteringCantina && !setViewSkipBriefing) showCantinaBriefing();
+  setViewSkipBriefing = false;
 }
 
 window.addEventListener("hashchange", setView);
@@ -2468,9 +2487,102 @@ function showCantinaBriefing() {
 
 function beginCantinaSearch() {
   cantinaBriefing.hidden = true;
+  if (cantinaManager) cantinaManager.hidden = true;
   cantinaSearch.hidden = false;
+  const cfg = activeCantinaConfig();
+  const sceneImg = cantinaScene.querySelector("img");
+  if (sceneImg && cfg.sceneImage) sceneImg.src = cfg.sceneImage;
+  const subjectEl = document.querySelector("#cantina-subject");
+  if (subjectEl) subjectEl.textContent = cfg.targetLabel || "Subject";
+  cantinaFound = false;
+  cantinaScene.classList.remove("found", "miss");
+  positionCantinaRing(cfg.target);
+  cantinaAutoRevealRoundId = -1;
+  cantinaScoreboardRoundId = -1;
+  if (cantinaContinueBtn) cantinaContinueBtn.textContent = "Reveal results \u2192";
+  if (cantinaFeedback) {
+    cantinaFeedback.className = "";
+    cantinaFeedback.textContent = "Waiting for contestants to tap " + (cfg.targetLabel || "the subject") + ".";
+  }
+  pushMainState("prompt", true, "cantina", { cantinaConfig: cfg });
   requestAnimationFrame(() => cantinaScene.focus());
 }
+
+let cantinaAutoRevealRoundId = -1;
+let cantinaScoreboardRoundId = -1;
+let cantinaScoreboardTimer = 0;
+
+function positionCantinaRing(target) {
+  const ring = cantinaScene.querySelector(".target-ring");
+  if (!ring || !target) return;
+  const r = Math.max(1, Number(target.r) || 8);
+  ring.style.left = (Number(target.x) - r) + "%";
+  ring.style.top = (Number(target.y) - r) + "%";
+  ring.style.width = (r * 2) + "%";
+  ring.style.height = (r * 2) + "%";
+}
+
+function revealCantinaRound() {
+  if (serverState.mode !== "cantina" || serverState.phase !== "prompt") return;
+  cantinaAutoRevealRoundId = serverState.roundId;
+  pushMainState("reveal", false, "cantina", { cantinaConfig: activeCantinaConfig() });
+}
+
+function goToCantinaScoreboard() {
+  clearTimeout(cantinaScoreboardTimer);
+  if (!cantinaActive || serverState.mode !== "cantina" || serverState.phase !== "reveal") return;
+  if (cantinaScoreboardRoundId === serverState.roundId) return;
+  cantinaScoreboardRoundId = serverState.roundId;
+  returnToCantinaFromScoreboard = true;
+  returnToHolotestFromScoreboard = false;
+  if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = false;
+  location.hash = "#/scoreboard";
+}
+
+function cantinaContestantName(id) {
+  const c = (serverState.contestants || []).find(x => x.id === id);
+  return c ? c.name : "Unknown";
+}
+
+// Host-side live status, auto-reveal when every pad has tapped, and results on reveal.
+function renderCantinaHost() {
+  if (contestantActive || !cantinaActive || serverState.mode !== "cantina" || cantinaSearch.hidden) return;
+  const total = (serverState.contestants || []).length;
+  const taps = Number(serverState.cantinaTapCount) || 0;
+  if (serverState.phase === "prompt") {
+    attemptCount.textContent = "Tapped \u00b7 " + taps + "/" + total;
+    if (cantinaContinueBtn) cantinaContinueBtn.textContent = "Reveal results \u2192";
+    cantinaFeedback.className = "";
+    cantinaFeedback.textContent = taps
+      ? taps + " of " + total + " contestants have tapped."
+      : "Waiting for contestants to tap " + ((serverState.cantinaConfig || {}).targetLabel || "the subject") + ".";
+    if (total > 0 && taps >= total && cantinaAutoRevealRoundId !== serverState.roundId) {
+      revealCantinaRound();
+    }
+    return;
+  }
+  if (serverState.phase === "reveal") {
+    attemptCount.textContent = "Tapped \u00b7 " + taps + "/" + total;
+    if (cantinaContinueBtn) cantinaContinueBtn.textContent = "Scoreboard \u2192";
+    cantinaFound = true;
+    positionCantinaRing((serverState.cantinaConfig || {}).target);
+    cantinaScene.classList.add("found");
+    const hits = (serverState.cantinaHits || []).filter(h => h.hit).sort((a, b) => (a.place || 99) - (b.place || 99));
+    if (hits.length) {
+      cantinaFeedback.className = "success";
+      cantinaFeedback.textContent = hits
+        .map(h => "#" + h.place + " " + cantinaContestantName(h.id) + " \u00b7 " +
+          (typeof h.latencyMs === "number" ? (h.latencyMs / 1000).toFixed(2) + "s" : "\u2014") +
+          " \u00b7 +" + Number(h.award || 0).toLocaleString() + " CR")
+        .join("   ");
+    } else {
+      cantinaFeedback.className = "";
+      cantinaFeedback.textContent = "No one found the subject.";
+    }
+  }
+}
+
+// Scoreboard is opened only when the main iPad clicks Scoreboard ->.
 
 function markCantinaFound(revealed = false) {
   cantinaFound = true;
@@ -2483,10 +2595,19 @@ function markCantinaFound(revealed = false) {
 
 document.querySelector("#begin-search").addEventListener("click", beginCantinaSearch);
 document.querySelector("#view-subject").addEventListener("click", showCantinaBriefing);
-document.querySelector("#reveal-subject").addEventListener("click", () => markCantinaFound(true));
+document.querySelector("#reveal-subject").addEventListener("click", () => {
+  if (syncAvailable && serverState.mode === "cantina" && serverState.phase === "prompt") {
+    revealCantinaRound();
+    return;
+  }
+  positionCantinaRing(activeCantinaConfig().target);
+  cantinaFound = true;
+  cantinaScene.classList.add("found");
+});
 
 cantinaScene.addEventListener("click", event => {
   if (cantinaFound) return;
+  if (syncAvailable && (serverState.contestants || []).length) return;
   if (event.detail === 0) {
     cantinaFeedback.textContent = "Use touch or pointer selection, or choose Reveal target.";
     return;
@@ -3326,6 +3447,308 @@ if (emotionTargetsGrid) {
 
 // Initialize only after every trial module has declared its route state and
 // installed its controls. Several modules live below the shared router.
+let returnToHolotestFromScoreboard = false;
+let returnToCantinaFromScoreboard = false;
+let returnToTriviaFromScoreboard = false;
+var resumeCantinaSearch = false;
+var setViewSkipBriefing = false;
+let cantinaTappedRoundId = -1;
+let cantinaClockRoundId = -1;
+let cantinaClockStartMs = 0;
+
+function startCantinaClockForRound(roundId) {
+  if (!contestantCantinaImg || roundId <= 0 || cantinaClockRoundId === roundId) return;
+  cantinaClockRoundId = roundId;
+  cantinaClockStartMs = 0;
+  const markVisible = () => {
+    if (cantinaClockRoundId !== roundId) return;
+    requestAnimationFrame(() => {
+      if (cantinaClockRoundId === roundId && cantinaClockStartMs === 0) {
+        cantinaClockStartMs = performance.now();
+      }
+    });
+  };
+  if (contestantCantinaImg.complete && contestantCantinaImg.naturalWidth > 0) {
+    markVisible();
+  } else {
+    contestantCantinaImg.addEventListener("load", markVisible, { once: true });
+  }
+}
+
+const CANTINA_SCENES_KEY = "jediholotest-cantina-scenes-v1";
+const DEFAULT_CANTINA_SCENES = [
+  { num: "01", id: "cantina-search", label: "01 · Cantina Crowd", image: "./media/cantina/cantina-search.png", approved: true, targets: [{ label: "Suspect", x: 61, y: 43, r: 8 }] },
+  { num: "02", id: "spaceport-market", label: "02 · Spaceport Market", image: "./media/cantina/spaceport-market.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "03", id: "droid-factory-catwalk", label: "03 · Droid Factory", image: "./media/cantina/droid-factory-catwalk.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "04", id: "cantina-alcove", label: "04 · Cantina Alcove", image: "./media/cantina/cantina-alcove.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "05", id: "temple-excavation", label: "05 · Temple Excavation", image: "./media/cantina/temple-excavation.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "06", id: "festival-procession", label: "06 · Festival Procession", image: "./media/cantina/festival-procession.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "07", id: "cantina-balcony", label: "07 · Cantina Balcony", image: "./media/cantina/cantina-balcony.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "08", id: "orbital-shipyard", label: "08 · Orbital Shipyard", image: "./media/cantina/orbital-shipyard.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "09", id: "spaceport-market-v2", label: "09 · Spaceport Market v2", image: "./media/cantina/spaceport-market-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "10", id: "droid-factory-catwalk-v2", label: "10 · Droid Factory v2", image: "./media/cantina/droid-factory-catwalk-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "11", id: "cantina-balcony-v2", label: "11 · Cantina Balcony v2", image: "./media/cantina/cantina-balcony-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "12", id: "temple-excavation-v2", label: "12 · Temple Excavation v2", image: "./media/cantina/temple-excavation-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "13", id: "festival-procession-v2", label: "13 · Festival Procession v2", image: "./media/cantina/festival-procession-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] }
+];
+
+function loadCantinaScenes() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CANTINA_SCENES_KEY));
+    if (Array.isArray(raw) && raw.length) {
+      const approved = raw.filter(s => s && s.approved);
+      if (approved.length) {
+        const orderMap = new Map(DEFAULT_CANTINA_SCENES.map((s, i) => [s.id, i]));
+        approved.sort((a, b) => (orderMap.get(a.id) ?? 99) - (orderMap.get(b.id) ?? 99));
+        return approved;
+      }
+    }
+  } catch {}
+  return JSON.parse(JSON.stringify(DEFAULT_CANTINA_SCENES));
+}
+
+function saveCantinaScenes() {
+  try {
+    localStorage.setItem(CANTINA_SCENES_KEY, JSON.stringify(cantinaScenes));
+  } catch {}
+}
+
+let cantinaScenes = loadCantinaScenes();
+let activeSceneIdx = 0;
+let activeTargetIdx = 0;
+let managerSceneIdx = 0;
+let managerTargetIdx = 0;
+
+function activeCantinaConfig() {
+  const scene = cantinaScenes[activeSceneIdx] || cantinaScenes[0];
+  const target = (scene.targets && scene.targets[activeTargetIdx]) || { label: "Suspect", x: 61, y: 43, r: 8 };
+  return {
+    sceneId: scene.id,
+    sceneNum: scene.num,
+    sceneImage: scene.image,
+    targetIndex: activeTargetIdx,
+    targetLabel: target.label || "Suspect",
+    target: { x: target.x, y: target.y, r: target.r }
+  };
+}
+
+function renderCantinaManager() {
+  if (!managerSceneList || !managerImg || !managerCircles || !managerTargetList) return;
+  const scene = cantinaScenes[managerSceneIdx] || cantinaScenes[0];
+  if (managerTargetIdx >= scene.targets.length) managerTargetIdx = 0;
+  managerSceneList.replaceChildren(
+    ...cantinaScenes.map((sc, idx) => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "manager-scene-btn" + (idx === managerSceneIdx ? " is-active" : "");
+      const lbl = document.createElement("span");
+      lbl.textContent = sc.label;
+      const badge = document.createElement("span");
+      badge.className = "manager-badge" + (sc.approved ? "" : " is-pending");
+      badge.textContent = sc.approved ? "Approved" : "Pending";
+      btn.append(lbl, badge);
+      btn.addEventListener("click", () => {
+        managerSceneIdx = idx;
+        managerTargetIdx = 0;
+        renderCantinaManager();
+      });
+      li.append(btn);
+      return li;
+    })
+  );
+  managerImg.src = scene.image;
+  managerCircles.replaceChildren(
+    ...scene.targets.map((t, idx) => {
+      const el = document.createElement("div");
+      el.className = "manager-circle";
+      el.style.left = t.x + "%";
+      el.style.top = t.y + "%";
+      el.style.width = (t.r * 2) + "%";
+      el.style.height = (t.r * 2 * 1.4) + "%";
+      if (idx !== managerTargetIdx) el.style.opacity = "0.45";
+      const tag = document.createElement("span");
+      tag.textContent = t.label || "Target " + (idx + 1);
+      el.append(tag);
+      return el;
+    })
+  );
+  const curTarget = scene.targets[managerTargetIdx];
+  if (curTarget) {
+    if (managerTargetLabel) managerTargetLabel.value = curTarget.label || "";
+    if (managerTargetRadius) managerTargetRadius.value = String(curTarget.r || 8);
+  }
+  managerTargetList.replaceChildren(
+    ...scene.targets.map((t, idx) => {
+      const li = document.createElement("li");
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "manager-target-chip" + (idx === managerTargetIdx ? " is-active" : "");
+      chip.textContent = (idx + 1) + ". " + (t.label || "Target");
+      chip.addEventListener("click", () => {
+        managerTargetIdx = idx;
+        renderCantinaManager();
+      });
+      li.append(chip);
+      return li;
+    })
+  );
+}
+
+if (cantinaManageBtn && cantinaManager) {
+  cantinaManageBtn.addEventListener("click", () => {
+    cantinaBriefing.hidden = true;
+    cantinaSearch.hidden = true;
+    cantinaManager.hidden = false;
+    renderCantinaManager();
+  });
+}
+if (managerCloseBtn && cantinaManager) {
+  managerCloseBtn.addEventListener("click", () => {
+    cantinaManager.hidden = true;
+    showCantinaBriefing();
+  });
+}
+if (managerStage) {
+  managerStage.addEventListener("click", event => {
+    const rect = managerImg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.round(((event.clientX - rect.left) / rect.width) * 1000) / 10;
+    const y = Math.round(((event.clientY - rect.top) / rect.height) * 1000) / 10;
+    const scene = cantinaScenes[managerSceneIdx];
+    if (!scene || !scene.targets[managerTargetIdx]) return;
+    scene.targets[managerTargetIdx].x = x;
+    scene.targets[managerTargetIdx].y = y;
+    saveCantinaScenes();
+    renderCantinaManager();
+  });
+}
+if (managerTargetLabel) {
+  managerTargetLabel.addEventListener("input", () => {
+    const scene = cantinaScenes[managerSceneIdx];
+    if (scene && scene.targets[managerTargetIdx]) {
+      scene.targets[managerTargetIdx].label = managerTargetLabel.value;
+      saveCantinaScenes();
+      renderCantinaManager();
+    }
+  });
+}
+if (managerTargetRadius) {
+  managerTargetRadius.addEventListener("input", () => {
+    const scene = cantinaScenes[managerSceneIdx];
+    if (scene && scene.targets[managerTargetIdx]) {
+      scene.targets[managerTargetIdx].r = Number(managerTargetRadius.value) || 8;
+      saveCantinaScenes();
+      renderCantinaManager();
+    }
+  });
+}
+if (managerAddTargetBtn) {
+  managerAddTargetBtn.addEventListener("click", () => {
+    const scene = cantinaScenes[managerSceneIdx];
+    if (!scene) return;
+    scene.targets.push({ label: "Target " + (scene.targets.length + 1), x: 50, y: 50, r: 8 });
+    managerTargetIdx = scene.targets.length - 1;
+    saveCantinaScenes();
+    renderCantinaManager();
+  });
+}
+
+if (cantinaContinueBtn) {
+  cantinaContinueBtn.addEventListener("click", () => {
+    if (syncAvailable && serverState.mode === "cantina" && serverState.phase === "prompt") {
+      revealCantinaRound();
+      return;
+    }
+    cantinaScoreboardRoundId = -1;
+    returnToCantinaFromScoreboard = true;
+    returnToHolotestFromScoreboard = false;
+    if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = false;
+    clearTimeout(cantinaScoreboardTimer);
+    location.hash = "#/scoreboard";
+  });
+}
+
+if (contestantCantinaScene) {
+  contestantCantinaScene.addEventListener("click", async event => {
+    const tapNow = performance.now();
+    if (!syncAvailable || serverState.mode !== "cantina" || serverState.phase !== "prompt") return;
+    const rect = contestantCantinaImg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = ((event.clientX - rect.left) / rect.width) * 100;
+    const y = ((event.clientY - rect.top) / rect.height) * 100;
+    const activeRound = serverState.roundId;
+    const latencyMs =
+      cantinaClockRoundId === activeRound && cantinaClockStartMs > 0
+        ? Math.max(0, Math.round(tapNow - cantinaClockStartMs))
+        : null;
+    cantinaTappedRoundId = activeRound;
+    serverState.hasCantinaTapped = true;
+    renderContestant();
+    try {
+      const res = await fetch(apiUrl("cantina/tap"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId, roundId: activeRound, x, y, latencyMs })
+      });
+      if (res.ok) applyServerSnapshot(await res.json());
+    } catch {}
+  });
+}
+
+if (scoreboardContinueBtn) {
+  scoreboardContinueBtn.addEventListener("click", () => {
+    scoreboardContinueBtn.hidden = true;
+    if (returnToCantinaFromScoreboard) {
+      returnToCantinaFromScoreboard = false;
+      const scene = cantinaScenes[activeSceneIdx] || cantinaScenes[0];
+      if (activeTargetIdx + 1 < scene.targets.length) {
+        activeTargetIdx++;
+      } else {
+        activeTargetIdx = 0;
+        activeSceneIdx = (activeSceneIdx + 1) % cantinaScenes.length;
+      }
+      resumeCantinaSearch = true;
+      location.hash = "#/cantina";
+      return;
+    }
+    if (returnToTriviaFromScoreboard) {
+      returnToTriviaFromScoreboard = false;
+      location.hash = "#/trivia";
+      triviaStep();
+      return;
+    }
+    returnToHolotestFromScoreboard = false;
+    location.hash = "#/holotest";
+    step();
+  });
+}
+
+window.addEventListener("holotest:celebrations-done", () => {
+  if (triviaActive && triviaPhase === "reveal" && !contestantActive) {
+    returnToTriviaFromScoreboard = true;
+    if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = false;
+    location.hash = "#/scoreboard";
+  }
+});
+
+document.querySelectorAll('a.archive-link[href="#/"]').forEach(link => {
+  link.addEventListener("click", event => {
+    if (contestantActive) return;
+    if (testActive || cantinaActive || triviaActive || serenityActive || emotionActive) {
+      event.preventDefault();
+      returnToHolotestFromScoreboard = false;
+      if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = true;
+      location.hash = "#/scoreboard";
+      setTimeout(() => {
+        if (location.hash === "#/scoreboard") {
+          location.hash = "#/";
+        }
+      }, 5000);
+    }
+  });
+});
+
 restore();
 restoreTrivia();
 renderAllAvatarStrips();
@@ -3334,7 +3757,13 @@ update();
 updateTrivia();
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  window.addEventListener("load", () => {
+    if (sandboxMode || location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+      navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+    } else {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  });
 }
 
 (function initModuleIntro() {
@@ -3344,6 +3773,7 @@ if ("serviceWorker" in navigator) {
   const content = document.querySelector("#module-intro-content");
   const titleEl = document.querySelector("#module-intro-title");
   const textEl = document.querySelector("#module-intro-text");
+  const actionsEl = overlay ? overlay.querySelector(".module-intro-actions") : null;
   const backBtn = document.querySelector("#module-intro-back");
   const beginBtn = document.querySelector("#module-intro-begin");
   if (!overlay || !scene || !familyPortrait || !content || !titleEl || !textEl || !backBtn || !beginBtn) return;
@@ -3352,37 +3782,62 @@ if ("serviceWorker" in navigator) {
 
   const MODULE_BRIEFS = {
     "#/holotest": {
+      mode: "holotest",
       title: "Force Sensitivity",
       text: "Contestants sense each hidden holographic object and select its category on their pad before you reveal the hologram.",
       image: "./media/transitions/transition02-archive-chamber.png"
     },
     "#/cantina": {
-      title: "Force Precision",
+      mode: "cantina",
+      title: "Force Reaction",
       text: "Study the visitor portrait, then locate and tap the matching creature hidden inside the cantina crowd.",
       image: "./media/transitions/transition03-observation-deck.png"
     },
     "#/trivia": {
+      mode: "trivia",
       title: "Test of Intelligence",
       text: "Contestants place optional credit wagers before each question, then lock in their answer on their pad before you reveal the solution.",
       image: "./media/transitions/transition04-desert-waystation.png"
     },
     "#/serenity": {
+      mode: "serenity",
       title: "Test of Serenity",
       text: "Contestants hold their focus steady on their pad through escalating rounds without breaking concentration.",
       image: "./media/transitions/transition05-forest-sanctuary.png"
     },
     "#/emotion": {
+      mode: "emotion",
       title: "Test of Emotion",
       text: "Contestants endure incoming probe distractions for 60 seconds—resisting retaliation while maintaining control.",
       image: "./media/transitions/transition06-orbital-shipyard.png"
     }
   };
+  const BRIEFS_BY_MODE = Object.fromEntries(Object.values(MODULE_BRIEFS).map(b => [b.mode, b]));
+
+  window.HolotestGroupSplash = () => {
+    scene.style.backgroundImage = `url("${INTRO_IMAGE}")`;
+    if (typeof renderFamilyPortrait === "function") renderFamilyPortrait();
+    content.hidden = true;
+    familyPortrait.hidden = false;
+    overlay.hidden = false;
+    const closeSplash = () => {
+      overlay.hidden = true;
+      familyPortrait.hidden = true;
+      content.hidden = false;
+      overlay.removeEventListener("click", closeSplash);
+    };
+    overlay.addEventListener("click", closeSplash);
+  };
 
   let introTimer = 0;
   let pendingHash = "";
+  let mirroredMode = "";
 
   function renderFamilyPortrait() {
     const contestants = activeContestants().filter(c => c && c.avatar);
+    const sig = JSON.stringify(contestants.map(c => c.avatar));
+    if (familyPortrait.dataset.sig === sig) return;
+    familyPortrait.dataset.sig = sig;
     familyPortrait.style.setProperty("--portrait-count", String(Math.max(1, contestants.length)));
     familyPortrait.dataset.count = String(contestants.length);
     familyPortrait.replaceChildren(...contestants.map(contestant => {
@@ -3395,16 +3850,52 @@ if ("serviceWorker" in navigator) {
     }));
   }
 
+  function showIntro(brief, readOnly = false) {
+    if (introTimer) {
+      clearTimeout(introTimer);
+      introTimer = 0;
+    }
+    titleEl.textContent = brief.title;
+    textEl.textContent = brief.text;
+    if (actionsEl) actionsEl.hidden = readOnly;
+    content.hidden = true;
+    renderFamilyPortrait();
+    overlay.classList.remove("is-briefing");
+    scene.style.setProperty("--module-intro-image", `url("${INTRO_IMAGE}")`);
+    overlay.hidden = false;
+    introTimer = setTimeout(() => {
+      introTimer = 0;
+      scene.style.setProperty("--module-intro-image", `url("${brief.image}")`);
+      overlay.classList.add("is-briefing");
+      content.hidden = false;
+    }, 3000);
+  }
+
   function closeIntro() {
     if (introTimer) {
       clearTimeout(introTimer);
       introTimer = 0;
     }
     pendingHash = "";
+    mirroredMode = "";
+    if (actionsEl) actionsEl.hidden = false;
     overlay.classList.remove("is-briefing");
     overlay.hidden = true;
     content.hidden = true;
   }
+
+  window._syncMirroredModuleIntro = function (mode, targetPhase) {
+    if (targetPhase !== "intro" || !mode || !BRIEFS_BY_MODE[mode]) {
+      if (mirroredMode) closeIntro();
+      return;
+    }
+    if (mirroredMode === mode && !overlay.hidden) {
+      renderFamilyPortrait();
+      return;
+    }
+    mirroredMode = mode;
+    showIntro(BRIEFS_BY_MODE[mode], true);
+  };
 
   document.querySelectorAll('.module-grid a.module-card[href^="#/"]').forEach(card => {
     card.addEventListener("click", event => {
@@ -3412,25 +3903,17 @@ if ("serviceWorker" in navigator) {
       const brief = MODULE_BRIEFS[href];
       if (!brief) return;
       event.preventDefault();
-      if (introTimer) clearTimeout(introTimer);
       pendingHash = href;
-      titleEl.textContent = brief.title;
-      textEl.textContent = brief.text;
-      content.hidden = true;
-      renderFamilyPortrait();
-      overlay.classList.remove("is-briefing");
-      scene.style.setProperty("--module-intro-image", `url("${INTRO_IMAGE}")`);
-      overlay.hidden = false;
-      introTimer = setTimeout(() => {
-        introTimer = 0;
-        scene.style.setProperty("--module-intro-image", `url("${brief.image}")`);
-        overlay.classList.add("is-briefing");
-        content.hidden = false;
-      }, 3000);
+      mirroredMode = "";
+      showIntro(brief, false);
+      pushMainState("intro", false, brief.mode);
     });
   });
 
-  backBtn.addEventListener("click", closeIntro);
+  backBtn.addEventListener("click", () => {
+    closeIntro();
+    pushMainState("idle", false, "idle");
+  });
   beginBtn.addEventListener("click", () => {
     const target = pendingHash;
     closeIntro();

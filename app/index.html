@@ -53,7 +53,7 @@
         <span class="module-number">02</span>
         <span class="module-glyph glyph-creature" aria-hidden="true"><i></i></span>
         <span class="module-copy">
-          <strong>Force Precision</strong>
+          <strong>Force Reaction</strong>
           <small>Visual identification trial · 1 hidden visitor</small>
         </span>
         <span class="module-status"><i></i> Ready</span>
@@ -168,10 +168,8 @@
       </div>
     </div>
     <footer class="scoreboard-footer">
-      <span class="scoreboard-note" id="scoreboard-sync-note"></span>
       <div class="scoreboard-footer-actions">
-        <button type="button" class="archive-btn" id="scoreboard-reset-credits">Reset credits</button>
-        <button type="button" class="archive-btn archive-btn-danger" id="scoreboard-clear-roster">Clear roster</button>
+        <button type="button" class="archive-btn archive-btn-primary" id="scoreboard-continue" hidden>Continue →</button>
       </div>
     </footer>
   </section>
@@ -308,7 +306,6 @@
             <button type="button" class="wager-chip" data-wager="50">+50</button>
             <button type="button" class="wager-chip" data-wager="100">+100</button>
             <button type="button" class="wager-chip" data-wager="200">+200</button>
-            <button type="button" class="wager-chip" data-wager="all">All-in</button>
           </div>
           <div class="wager-stepper">
             <button type="button" class="wager-step-btn" id="wager-minus" aria-label="Decrease bet by 50">−50</button>
@@ -331,6 +328,12 @@
         <img class="contestant-briefing-img" id="contestant-briefing-img" alt="" hidden>
         <p class="contestant-heading" id="contestant-briefing-title"></p>
         <p class="contestant-sub" id="contestant-briefing-body"></p>
+      </div>
+      <div class="contestant-cantina" id="contestant-cantina" hidden>
+        <p class="contestant-heading" id="contestant-cantina-prompt">Find the target</p>
+        <button type="button" class="cantina-scene contestant-cantina-scene" id="contestant-cantina-scene">
+          <img id="contestant-cantina-img" src="./media/cantina/cantina-search.png" alt="Search scene">
+        </button>
       </div>
       <div class="contestant-wait" id="contestant-wait" hidden>
         <span class="prompt-reticle" aria-hidden="true"><i></i></span>
@@ -440,7 +443,10 @@
         <span class="cantina-sigil" aria-hidden="true"><i></i></span>
         <div><small>Visual identification trial</small><strong id="cantina-title">Cantina Search</strong></div>
       </div>
-      <a class="archive-link archive-link-gold" href="#/" aria-label="Return to main page">Main</a>
+      <div class="cantina-top-actions">
+        <button type="button" class="archive-link archive-link-gold" id="cantina-manage-btn">Scenes</button>
+        <a class="archive-link archive-link-gold" href="#/" aria-label="Return to main page">Main</a>
+      </div>
     </header>
 
     <div class="cantina-briefing" id="cantina-briefing">
@@ -463,8 +469,8 @@
 
     <div class="cantina-search" id="cantina-search" hidden>
       <div class="search-instructions">
-        <div><p class="eyebrow">Live scene</p><h2>Find the visitor.</h2></div>
-        <p>Tap the matching creature in the cantina. Pinch to zoom if needed.</p>
+        <div><p class="eyebrow">Live scene · Find</p><h2 id="cantina-subject">Subject</h2></div>
+        <p id="cantina-instructions">Contestants tap the subject on their pads. Fastest correct tap wins.</p>
         <span class="attempt-count" id="attempt-count">Attempts · 0</span>
       </div>
       <button class="cantina-scene" id="cantina-scene" aria-describedby="cantina-feedback">
@@ -476,6 +482,32 @@
         <div>
           <button class="cantina-secondary" id="view-subject">View portrait</button>
           <button class="cantina-secondary" id="reveal-subject">Reveal target</button>
+          <button class="cantina-primary" id="cantina-continue">Reveal results →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cantina-manager" id="cantina-manager" hidden>
+      <div class="manager-header">
+        <div>
+          <p class="eyebrow">Force Reaction · Scene &amp; Target Manager</p>
+          <h2>Numbered Search Scenes</h2>
+        </div>
+        <button type="button" class="cantina-secondary" id="manager-close">Back to trial</button>
+      </div>
+      <div class="manager-grid">
+        <ul class="manager-scene-list" id="manager-scene-list"></ul>
+        <div class="manager-editor">
+          <div class="manager-stage" id="manager-stage">
+            <img id="manager-img" src="./media/cantina/cantina-search.png" alt="Scene editor">
+            <div class="manager-circles" id="manager-circles"></div>
+          </div>
+          <div class="manager-controls">
+            <input id="manager-target-label" class="archive-input" type="text" maxlength="32" placeholder="Target label (e.g. Suspect, Jake)...">
+            <label class="manager-radius-wrap">Radius <input id="manager-target-radius" type="range" min="3" max="18" value="8"></label>
+            <button type="button" class="cantina-secondary" id="manager-add-target">Add target</button>
+          </div>
+          <ul class="manager-target-list" id="manager-target-list"></ul>
         </div>
       </div>
     </div>
@@ -563,7 +595,7 @@
     </div>
     <p id="result-detail"></p>
   </div>
-  <button type="button" class="result-skip" id="result-skip" aria-label="Dismiss winner intro">Skip</button>
+  <button type="button" class="result-skip" id="result-skip" aria-label="Dismiss winner intro" hidden>Skip</button>
 </section>
 
 <section class="group-portrait-modal" id="group-portrait-modal" hidden aria-labelledby="group-portrait-title">

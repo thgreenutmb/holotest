@@ -114,6 +114,38 @@ class TestScoringBulletproof(unittest.TestCase):
         self.assertGreaterEqual(alice["credits"], 0)
         self.assertEqual(alice["lastResult"], "emotion")
 
+    def test_cantina_ranks_by_device_latency_not_arrival(self):
+        cfg = {"target": {"x": 50, "y": 50, "r": 8}, "targetLabel": "Jake"}
+        snap = self.hub.update_from_main("prompt", mode="cantina", reset=True, cantina_config=cfg)
+        rid = snap["roundId"]
+        # Arrival order: A (slow on-device), B (fast), C (miss), D (medium)
+        self.hub.submit_cantina_tap("client-a", rid, 50, 50, latency_ms=2400)
+        self.hub.submit_cantina_tap("client-b", rid, 52, 49, latency_ms=900)
+        self.hub.submit_cantina_tap("client-c", rid, 10, 10, latency_ms=300)
+        ok, _ = self.hub.submit_cantina_tap("client-d", rid, 47, 53, latency_ms=1500)
+        self.assertTrue(ok)
+        # Second tap is ignored
+        ok, snap = self.hub.submit_cantina_tap("client-b", rid, 50, 50, latency_ms=1)
+        self.assertFalse(ok)
+        # No credits before reveal
+        self.assertEqual(self._by_id(snap, self.cid_b)["credits"], 0)
+
+        snap = self.hub.update_from_main("reveal", mode="cantina", cantina_config=cfg)
+        self.assertEqual(snap["roundId"], rid)
+        self.assertEqual(self._by_id(snap, self.cid_b)["credits"], 10000)
+        self.assertEqual(self._by_id(snap, self.cid_d)["credits"], 5000)
+        self.assertEqual(self._by_id(snap, self.cid_a)["credits"], 2000)
+        self.assertEqual(self._by_id(snap, self.cid_c)["credits"], 0)
+        self.assertEqual(self._by_id(snap, self.cid_b)["lastResult"], "correct")
+        self.assertEqual(self._by_id(snap, self.cid_c)["lastResult"], "miss")
+        self.assertEqual(self._by_id(snap, self.cid_b)["resultRoundId"], rid)
+        places = {h["id"]: h["place"] for h in snap["cantinaHits"] if h["hit"]}
+        self.assertEqual(places, {self.cid_b: 1, self.cid_d: 2, self.cid_a: 3})
+
+        # Idempotent reveal
+        snap = self.hub.update_from_main("reveal", mode="cantina", cantina_config=cfg)
+        self.assertEqual(self._by_id(snap, self.cid_b)["credits"], 10000)
+
 
 if __name__ == "__main__":
     unittest.main()

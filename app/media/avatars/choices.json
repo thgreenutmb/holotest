@@ -10,7 +10,7 @@
     "lauren": {
       "current": "lauren01.png",
       "choices": [
-        { "file": "lauren01.png", "label": "Blue Head-Tail Scout" },
+        { "file": "lauren01.png", "label": "Gill-Crest Pathfinder" },
         { "file": "lauren02.png", "label": "Moth Xenobiologist" }
       ]
     },
@@ -18,7 +18,7 @@
       "current": "tim02.png",
       "choices": [
         { "file": "tim01.png", "label": "Violet Navigator" },
-        { "file": "tim02.png", "label": "Yoda-Species Navigator" }
+        { "file": "tim02.png", "label": "Four-Breather Navigator" }
       ]
     },
     "gaylynn": {

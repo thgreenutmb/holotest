@@ -26,10 +26,11 @@ ROOT = Path(__file__).resolve().parent.parent
 APP_DIR = ROOT / "app"
 AVATAR_CHOICES_PATH = APP_DIR / "media" / "avatars" / "choices.json"
 AVATAR_PROMPTS_DIR = ROOT / "tools" / "prompts" / "avatar-transitions"
+AVATAR_ACTION_PROMPTS_DIR = ROOT / "tools" / "prompts" / "avatar-actions"
 AVATAR_VIDEOS_DIR = APP_DIR / "media" / "avatar-videos"
 AVATAR_VIDEO_MANIFEST = AVATAR_VIDEOS_DIR / "manifest.json"
 HOLOTEST_CHOICES = ("Speeder", "Stormtrooper", "Saber", "Starfighter")
-VALID_MODES = ("idle", "holotest", "trivia", "serenity", "emotion")
+VALID_MODES = ("idle", "holotest", "cantina", "scoreboard", "trivia", "serenity", "emotion")
 ITEM_PREFIX_TO_CHOICE = {
     "speeder": "Speeder",
     "helmet": "Stormtrooper",
@@ -58,10 +59,16 @@ class SessionHub:
         self.scored_round_id: int = 0
         self.choices: list[str] = list(HOLOTEST_CHOICES)
         self.responses: dict[str, str] = {}  # responder_key (contestantId or clientId) -> choice
+        self.response_times: dict[str, float] = {}
+        self.prompt_started_at: float | None = None
         self.wagers: dict[str, int] = {}  # responder_key -> non-negative additional bet
         self.wager_locked: set[str] = set()  # responder_keys that locked in (including 0)
         self.serenity_config: dict = {}
         self.serenity_results: dict[str, dict] = {}
+        self.cantina_config: dict = {}
+        self.cantina_tapped: set[str] = set()
+        self.cantina_hit_order: list[str] = []
+        self.cantina_hits: list[dict] = []
         self.emotion_config: dict = {}
         self.emotion_scores: dict[str, dict] = {}
         self.emotion_events: list[dict] = []
@@ -101,6 +108,27 @@ class SessionHub:
             return False
         return any(self.wagers.get(cid, 0) > 0 for cid in leaders)
 
+    def _bet_difficulty_locked(self) -> str | None:
+        if len(self.contestants) < 2 or not self.wagers:
+            return None
+        positive_wagers = {cid: w for cid, w in self.wagers.items() if w > 0}
+        if not positive_wagers:
+            return None
+        credits_list = [c["credits"] for c in self.contestants.values()]
+        max_credits = max(credits_list)
+        min_credits = min(credits_list)
+        if max_credits <= min_credits:
+            return None
+        max_wager = max(positive_wagers.values())
+        top_bettors = {cid for cid, w in positive_wagers.items() if w == max_wager}
+        leaders = {cid for cid, c in self.contestants.items() if c["credits"] == max_credits}
+        if leaders & top_bettors:
+            return "difficult"
+        lowest = {cid for cid, c in self.contestants.items() if c["credits"] == min_credits}
+        if lowest & top_bettors:
+            return "easy"
+        return None
+
     def _sorted_serenity_results_locked(self) -> list[dict]:
         target_ms = float(self.serenity_config.get("targetMs", 10000) or 10000)
         rows = list(self.serenity_results.values())
@@ -124,8 +152,15 @@ class SessionHub:
             "activeBetsCount": sum(1 for v in self.wagers.values() if v > 0),
             "wagers": {k: v for k, v in self.wagers.items() if v > 0},
             "leaderBetPlaced": self._leader_bet_placed_locked(),
+            "betDifficulty": self._bet_difficulty_locked(),
             "serenityConfig": dict(self.serenity_config),
             "serenityCount": len(self.serenity_results),
+            "cantinaConfig": dict(self.cantina_config),
+            "cantinaTapCount": len(self.cantina_tapped),
+            "cantinaHits": [
+                {k: v for k, v in h.items() if not k.startswith("_")}
+                for h in self.cantina_hits
+            ],
             "serenityResults": self._sorted_serenity_results_locked() if self.mode == "serenity" else [],
             "emotionConfig": dict(self.emotion_config),
             "emotionScores": sorted(
@@ -149,6 +184,7 @@ class SessionHub:
             data["hasResponded"] = responder_key in self.responses
             data["hasWagered"] = responder_key in self.wager_locked
             data["hasSerenitySubmitted"] = responder_key in self.serenity_results
+            data["hasCantinaTapped"] = responder_key in self.cantina_tapped
             data["myWager"] = self.wagers.get(responder_key, 0)
             data["contestant"] = dict(self.contestants[cid]) if cid and cid in self.contestants else None
         return data
@@ -258,6 +294,7 @@ class SessionHub:
             if contestant_id in self.contestants:
                 del self.contestants[contestant_id]
                 self.responses.pop(contestant_id, None)
+                self.response_times.pop(contestant_id, None)
                 self.wagers.pop(contestant_id, None)
                 self.wager_locked.discard(contestant_id)
                 stale_clients = [k for k, v in self.client_links.items() if v == contestant_id]
@@ -308,6 +345,7 @@ class SessionHub:
             self.contestants.clear()
             self.client_links.clear()
             self.responses.clear()
+            self.response_times.clear()
             self.wagers.clear()
             self.wager_locked.clear()
             self.onboarding_complete = False
@@ -335,6 +373,7 @@ class SessionHub:
         item_id: str | None = None,
         correct_choice: str | None = None,
         serenity_config: dict | None = None,
+        cantina_config: dict | None = None,
         emotion_config: dict | None = None,
     ) -> dict:
         if phase not in ("idle", "intro", "wager", "prompt", "trial", "reveal"):
@@ -393,13 +432,22 @@ class SessionHub:
                 else:
                     self.round_id += 1
                 self.responses.clear()
+                self.response_times.clear()
                 self.wagers.clear()
                 self.wager_locked.clear()
                 self.serenity_results.clear()
+                self.cantina_tapped.clear()
+                self.cantina_hit_order.clear()
+                self.cantina_hits.clear()
             elif entering_prompt_from_wager:
                 # Preserve wagers placed in the wager phase while opening answers for this round.
                 self.responses.clear()
+                self.response_times.clear()
+            if phase == "prompt" and (new_round or entering_prompt_from_wager):
+                self.prompt_started_at = time.monotonic()
 
+            if target_mode == "cantina" and isinstance(cantina_config, dict):
+                self.cantina_config = dict(cantina_config)
             if target_mode == "serenity" and isinstance(serenity_config, dict):
                 self.serenity_config = dict(serenity_config)
             if target_mode == "emotion" and isinstance(emotion_config, dict):
@@ -440,6 +488,9 @@ class SessionHub:
                             record["lastResult"] = "miss"
                             record["lastWager"] = 0
                             record["resultRoundId"] = self.round_id
+                elif target_mode == "cantina":
+                    self.scored_round_id = self.round_id
+                    self._resolve_cantina_round_locked()
                 elif target_mode == "emotion":
                     self.scored_round_id = self.round_id
                     self._resolve_emotion_round_locked()
@@ -452,11 +503,20 @@ class SessionHub:
                     if resolved_correct is not None:
                         self.scored_round_id = self.round_id
                         if target_mode == "trivia":
+                            fastest_cid = None
+                            fastest_time = float("inf")
+                            for cid in self.contestants:
+                                if self.responses.get(cid) == resolved_correct:
+                                    t = self.response_times.get(cid, float("inf"))
+                                    if t < fastest_time:
+                                        fastest_time = t
+                                        fastest_cid = cid
                             for cid, record in self.contestants.items():
                                 bet = max(0, int(self.wagers.get(cid, 0)))
                                 choice = self.responses.get(cid)
                                 if choice == resolved_correct:
-                                    award = CORRECT_CREDITS + bet
+                                    base_award = CORRECT_CREDITS + bet
+                                    award = base_award + round(base_award * 0.25) if cid == fastest_cid else base_award
                                     record["credits"] += award
                                     record["correct"] += 1
                                     record["streak"] = int(record.get("streak", 0)) + 1
@@ -523,7 +583,8 @@ class SessionHub:
             if responder_key in self.wager_locked:
                 return False, self._snapshot_locked(client_id)
             available = self.contestants[cid]["credits"] if cid and cid in self.contestants else 0
-            clamped = min(amount, max(0, available))
+            max_bet = max(0, int(available * 0.20))
+            clamped = min(amount, max_bet)
             self.wagers[responder_key] = clamped
             self.wager_locked.add(responder_key)
             self.updated_at = time.time()
@@ -541,7 +602,11 @@ class SessionHub:
             cid = self.client_links.get(client_id)
             responder_key = cid if cid and cid in self.contestants else client_id
             if responder_key not in self.responses:
+                now = time.monotonic()
                 self.responses[responder_key] = choice
+                self.response_times[responder_key] = now
+                if self.prompt_started_at is not None and responder_key in self.contestants:
+                    self.contestants[responder_key]["lastReactionMs"] = max(0, round((now - self.prompt_started_at) * 1000))
                 self.updated_at = time.time()
                 self._broadcast_locked(self._snapshot_locked())
             return True, self._snapshot_locked(client_id)
@@ -706,6 +771,77 @@ class SessionHub:
             self.updated_at = time.time()
             self._broadcast_locked(self._snapshot_locked())
             return True, self._snapshot_locked(cid_clean)
+
+    def _resolve_cantina_round_locked(self) -> None:
+        prizes = (10000, 5000, 2000)
+        hits = [h for h in self.cantina_hits if h.get("hit")]
+        hits.sort(
+            key=lambda h: (
+                h.get("latencyMs") is None,
+                h.get("latencyMs") if h.get("latencyMs") is not None else 10**9,
+                h.get("_seq", 0),
+            )
+        )
+        self.cantina_hit_order = [h["id"] for h in hits]
+        hit_ids = set()
+        for idx, h in enumerate(hits):
+            award = prizes[idx] if idx < len(prizes) else 0
+            h["place"] = idx + 1
+            h["award"] = award
+            hit_ids.add(h["id"])
+            record = self.contestants.get(h["id"])
+            if record is None:
+                continue
+            record["credits"] += award
+            record["correct"] += 1
+            record["streak"] = int(record.get("streak", 0)) + 1
+            record["bestStreak"] = max(int(record.get("bestStreak", 0)), record["streak"])
+            record["lastDelta"] = award
+            record["lastResult"] = "correct" if award > 0 else "miss"
+            record["lastWager"] = 0
+            record["lastLatencyMs"] = h.get("latencyMs")
+            record["resultRoundId"] = self.round_id
+        for cid, record in self.contestants.items():
+            if cid in hit_ids:
+                continue
+            record["streak"] = 0
+            record["lastDelta"] = 0
+            record["lastResult"] = "miss"
+            record["lastWager"] = 0
+            record["resultRoundId"] = self.round_id
+
+    def submit_cantina_tap(
+        self, client_id: str, round_id: int, x: float, y: float, latency_ms: int | None = None
+    ) -> tuple[bool, dict]:
+        if not client_id or len(client_id) > 128:
+            raise ValueError("Invalid clientId")
+        with self._lock:
+            if self.mode != "cantina" or self.phase != "prompt" or round_id != self.round_id:
+                return False, self._snapshot_locked(client_id)
+            cid = self.client_links.get(client_id)
+            responder_key = cid if cid and cid in self.contestants else client_id
+            if responder_key in self.cantina_tapped:
+                return False, self._snapshot_locked(client_id)
+            self.cantina_tapped.add(responder_key)
+            target = (self.cantina_config or {}).get("target") or {}
+            tx = float(target.get("x", 61))
+            ty = float(target.get("y", 43))
+            tr = max(1.0, float(target.get("r", 8)))
+            hit = ((x - tx) ** 2 + (y - ty) ** 2) <= (tr ** 2)
+            # Record only; credits are awarded once at reveal, ranked by on-device latency.
+            self.cantina_hits.append({
+                "id": responder_key,
+                "hit": bool(hit),
+                "latencyMs": latency_ms,
+                "x": round(float(x), 2),
+                "y": round(float(y), 2),
+                "award": 0,
+                "place": 0,
+                "_seq": len(self.cantina_hits),
+            })
+            self.updated_at = time.time()
+            self._broadcast_locked(self._snapshot_locked())
+            return True, self._snapshot_locked(client_id)
 
     def submit_serenity(
         self, client_id: str, round_id: int, elapsed_ms: float, steadiness: float
@@ -946,6 +1082,7 @@ def avatar_video_jobs_snapshot() -> dict:
             if not re.fullmatch(r"[a-z]+\d{2}", name):
                 continue
             prompt_path = AVATAR_PROMPTS_DIR / f"{name}.txt"
+            action_prompt_path = AVATAR_ACTION_PROMPTS_DIR / f"{name}.txt"
             video_path = AVATAR_VIDEOS_DIR / f"{name}.mp4"
             record = records.get(name, {}) if isinstance(records.get(name), dict) else {}
             verified = bool(video_path.is_file() and record.get("verified") is True)
@@ -956,13 +1093,20 @@ def avatar_video_jobs_snapshot() -> dict:
                 and fallback.get("effect") == "leader-promotion"
                 and (APP_DIR / str(fallback.get("file", ""))).is_file()
             )
-            reference_name = "lauren01-fullbody-v2.png" if name == "lauren01" else image_name
+            fullbody_path = APP_DIR / "media" / "avatar-fullbody" / f"{name}.png"
+            reference_url = (
+                f"./media/avatar-fullbody/{name}.png"
+                if fullbody_path.is_file()
+                else f"./media/avatars/{image_name}"
+            )
             jobs.append({
                 "name": name,
                 "player": player.title(),
                 "label": str(choice.get("label", name)),
-                "imageUrl": f"./media/avatars/{reference_name}",
+                "imageUrl": reference_url,
+                "referenceKind": "full-body" if fullbody_path.is_file() else "portrait",
                 "prompt": prompt_path.read_text(encoding="utf-8") if prompt_path.is_file() else "",
+                "actionPrompt": action_prompt_path.read_text(encoding="utf-8") if action_prompt_path.is_file() else "",
                 "status": "imported" if verified else ("unverified" if video_path.is_file() else ("fallback" if fallback_ready else "pending")),
                 "videoUrl": f"./media/avatar-videos/{name}.mp4" if video_path.is_file() else None,
                 "details": record if verified else None,
@@ -1043,6 +1187,7 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
             item_id = body.get("itemId")
             correct_choice = body.get("correctChoice")
             serenity_config = body.get("serenityConfig")
+            cantina_config = body.get("cantinaConfig")
             emotion_config = body.get("emotionConfig")
             try:
                 snap = hub.update_from_main(
@@ -1054,12 +1199,28 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
                     item_id=item_id,
                     correct_choice=correct_choice,
                     serenity_config=serenity_config,
+                    cantina_config=cantina_config,
                     emotion_config=emotion_config,
                 )
             except ValueError as exc:
                 self._send_json({"error": str(exc)}, status=400)
                 return
             self._send_json(snap)
+            return
+
+        if api_path == "/api/cantina/tap":
+            client_id = str(body.get("clientId", "")).strip()
+            try:
+                round_id = int(body.get("roundId", -1))
+                x = float(body.get("x", -1))
+                y = float(body.get("y", -1))
+                raw_latency = body.get("latencyMs")
+                latency_ms = max(0, int(raw_latency)) if raw_latency is not None else None
+                accepted, snap = hub.submit_cantina_tap(client_id, round_id, x, y, latency_ms=latency_ms)
+            except (TypeError, ValueError) as exc:
+                self._send_json({"error": str(exc)}, status=400)
+                return
+            self._send_json({"accepted": accepted, **snap}, status=200)
             return
 
         if api_path == "/api/wager":
@@ -1263,6 +1424,9 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(file_size))
+        if path.endswith((".html", ".js", ".css", ".json", ".webmanifest")):
+            # App code must never be served stale from the browser's HTTP cache.
+            self.send_header("Cache-Control", "no-store")
         self.end_headers()
         with open(path, "rb") as fh:
             while True:

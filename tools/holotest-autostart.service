@@ -1,0 +1,13 @@
+[Unit]
+Description=Holotest local iPad development server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/tgreen/WARS
+ExecStart=/usr/bin/python3 /home/tgreen/WARS/tools/holotest_dev_server.py --port 8766
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

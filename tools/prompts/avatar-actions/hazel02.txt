@@ -1,0 +1,13 @@
+Create one silent 8-second 16:9 full-body image-to-video martial-arts clip using the uploaded hazel02.png as the only character and design reference.
+
+IDENTITY LOCK
+Preserve Hazel's exact recognizable face, long dark hair, pale jade skin, blue eyes, subtle luminous temple tracery, two cheek vents, exactly two smooth oval alien ears, cream-and-slate layered clothing, silver fasteners, footwear, and proportions. Keep exactly two normal eyes and two ears; preserve all tracery and vents in position. Do not add horns, extra eyes, or animal traits.
+
+ACTION — INSIDE CRESCENT KICK (AN CHAGI)
+Show one elegant classical taekwondo inside crescent kick. From guard she lifts the rear leg nearly straight, sweeps the foot in a broad controlled arc from outside to inside across face height, keeps the hips stable and supporting foot grounded, lowers the leg with control, and returns to guard. The arc must be clearly different from a roundhouse: a long crescent path with the inside edge of the foot leading. One kick only.
+
+FRAMING AND LIGHTING
+Static wide full-body camera with room for the complete leg arc. Keep her hair, both ears, both hands, and both feet visible throughout. Preserve the cutout's cool observatory lighting with soft cyan from camera-left, narrow warm rim from camera-right, restrained temple glow, and deep controlled shadows.
+
+BACKGROUND AND RESTRICTIONS
+Flat evenly colored neutral mid-gray background without scenery, horizon, texture, particles, or moving shadows, suitable for later background removal. No camera movement, cuts, slow motion, added markings, people, props, text, logos, or audio. No extra eyes or ears, duplicated limbs, foot sliding, or anatomical distortion.

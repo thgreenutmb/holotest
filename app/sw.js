@@ -1,9 +1,9 @@
 "use strict";
 importScripts("./catalog.js");
 
-const CACHE = "holotest-v34";
+const CACHE = "holotest-v45";
 const AVATAR_IDS = ["jake01", "jake02", "lauren01", "lauren02", "tim01", "tim02", "gaylynn01", "gaylynn02", "hazel01", "hazel02"];
-const AVATAR_VIDEO_IDS = ["jake01", "jake02", "lauren02", "tim01", "gaylynn01", "gaylynn02", "hazel01", "hazel02"];
+const AVATAR_VIDEO_IDS = ["jake01", "jake02", "lauren01", "lauren02", "tim01", "tim02", "gaylynn01", "gaylynn02", "hazel01", "hazel02"];
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -31,6 +31,7 @@ const CORE_ASSETS = [
   "./media/transitions/transition05-forest-sanctuary.png",
   "./media/transitions/transition06-orbital-shipyard.png",
   ...AVATAR_IDS.map(id => "./media/avatars/" + id + ".png"),
+  ...AVATAR_IDS.map(id => "./media/avatar-fullbody/" + id + ".png"),
   ...self.HOLO_CATALOG.ids.map(id => "./media/stills/" + id + ".png")
 ];
 const VIDEO_ASSETS = [
@@ -107,7 +108,55 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/sandbox-api/")) return;
 
   if (event.request.headers.has("range")) {
-    event.respondWith(handleRangeRequest(event.request));
+    const isAppCode =
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    /\.(html|js|css|webmanifest)$/i.test(url.pathname);
+
+  if (isAppCode) {
+    event.respondWith(
+      fetch(event.request, { cache: "no-store" })
+        .then(response => {
+          if (response.ok && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE).then(cache => cache.put(event.request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(event.request).then(
+            cached => cached || (event.request.mode === "navigate" ? caches.match("./index.html") : Response.error())
+          )
+        )
+    );
+    return;
+  }
+
+  event.respondWith(handleRangeRequest(event.request));
+    return;
+  }
+
+  const isAppCode =
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith("/") ||
+    /\.(html|js|css|webmanifest)$/i.test(url.pathname);
+
+  if (isAppCode) {
+    event.respondWith(
+      fetch(event.request, { cache: "no-store" })
+        .then(response => {
+          if (response.ok && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE).then(cache => cache.put(event.request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.match(event.request).then(
+            cached => cached || (event.request.mode === "navigate" ? caches.match("./index.html") : Response.error())
+          )
+        )
+    );
     return;
   }
 

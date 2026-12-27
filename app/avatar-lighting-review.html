@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Avatar Lighting Review</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #02060b; }
+    body { color: #edf6ff; font: 14px/1.35 system-ui, sans-serif; }
+    .scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: #07162a url("./media/transitions/transition01-landing-terrace.png") center / cover no-repeat;
+      isolation: isolate;
+    }
+    .scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(180deg, transparent 62%, rgba(2, 7, 13, .14));
+    }
+    header {
+      position: absolute;
+      z-index: 4;
+      top: 18px;
+      left: 22px;
+      padding: 10px 14px;
+      border: 1px solid rgba(157, 209, 255, .35);
+      border-radius: 8px;
+      background: rgba(3, 12, 24, .8);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, .28);
+      backdrop-filter: blur(8px);
+    }
+    h1 { margin: 0; font: 600 18px/1.2 Georgia, serif; }
+    p { margin: 3px 0 0; color: #aac2d8; font-size: 12px; }
+    .lineup {
+      position: absolute;
+      z-index: 1;
+      left: 50%;
+      bottom: 4.2%;
+      width: 96vw;
+      height: 77%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .5));
+    }
+    figure {
+      position: relative;
+      flex: 0 1 11.2%;
+      height: 100%;
+      min-width: 0;
+      margin: 0 -1.05%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    figure:nth-child(even) { height: 96%; }
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+    }
+    figcaption {
+      position: absolute;
+      z-index: 3;
+      bottom: -30px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 3px 7px;
+      border: 1px solid rgba(157, 209, 255, .28);
+      border-radius: 999px;
+      background: rgba(2, 9, 18, .86);
+      color: #e9f5ff;
+      font-weight: 650;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="scene">
+    <header>
+      <h1>Avatar lighting review</h1>
+      <p>All ten production cutouts · identical scene and display treatment</p>
+    </header>
+    <section class="lineup" aria-label="All avatar lighting comparison">
+      <figure><img src="./media/avatar-fullbody/jake01.png" alt="Jake 01"><figcaption>Jake 01</figcaption></figure>
+      <figure><img src="./media/avatar-fullbody/jake02.png" alt="Jake 02"><figcaption>Jake 02</figcaption></figure>
+      <figure><img src="./media/avatar-fullbody/lauren01.png" alt="Lauren 01"><figcaption>Lauren 01</figcaption></figure>
+      <figure><img src="./media/avatar-fullbody/lauren02.png" alt="Lauren 02"><figcaption>Lauren 02</figcaption></figure>
+      <figure><img src="./media/avatar-fullbody/tim01.png" alt="Tim 01"><figcaption>Tim 01</figcaption></figure>
+      <figure><img src="./media/avatar-fullbody/tim02.png" alt="Tim 02"><figcaption>Tim 02</figcaption></figure>
+      <figure><img src="./media/avatar-fullbody/gaylynn01.png" alt="Gaylynn 01"><figcaption>Gaylynn 01</figcaption></figure>
+      <figure><img src="./media/avatar-fullbody/gaylynn02.png" alt="Gaylynn 02"><figcaption>Gaylynn 02</figcaption></figure>
+      <figure><img src="./media/avatar-fullbody/hazel01.png" alt="Hazel 01"><figcaption>Hazel 01</figcaption></figure>
+      <figure><img src="./media/avatar-fullbody/hazel02.png" alt="Hazel 02"><figcaption>Hazel 02</figcaption></figure>
+    </section>
+  </main>
+</body>
+</html>

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 AVATARS_DIR = ROOT / "app" / "media" / "avatars"
 PROMPTS_DIR = ROOT / "tools" / "prompts" / "avatar-transitions"
 VIDEOS_DIR = ROOT / "app" / "media" / "avatar-videos"
+ORIGINALS_DIR = VIDEOS_DIR / "archive" / "original-10s"
 CHOICES_PATH = AVATARS_DIR / "choices.json"
 MANIFEST_PATH = VIDEOS_DIR / "manifest.json"
 SCHEMA_VERSION = 1
@@ -232,6 +233,80 @@ def cmd_import(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_edit(args: argparse.Namespace) -> int:
+    """Create a shorter stinger while preserving its originally imported clip."""
+    job = job_map().get(args.name)
+    if not job:
+        raise SystemExit(f"Unknown avatar name: {args.name}")
+    destination = job["video"]
+    if not destination.is_file():
+        raise SystemExit(f"Imported clip not found: {destination}")
+    if args.end <= args.start:
+        raise SystemExit("--end must be later than --start")
+    if not 1.0 <= args.speed <= 1.25:
+        raise SystemExit("--speed must be between 1.0 and 1.25")
+
+    ORIGINALS_DIR.mkdir(parents=True, exist_ok=True)
+    original = ORIGINALS_DIR / destination.name
+    if not original.exists():
+        shutil.copy2(destination, original)
+
+    original_details = inspect_video(original)
+    if args.end > original_details["duration"] + 0.02:
+        raise SystemExit(f"--end exceeds original duration ({original_details['duration']:.2f}s)")
+
+    fd, temp_name = tempfile.mkstemp(prefix=f"{args.name}-edit-", suffix=".mp4.tmp", dir=VIDEOS_DIR)
+    os.close(fd)
+    temp_path = Path(temp_name)
+    try:
+        video_filter = (
+            f"trim=start={args.start}:end={args.end},"
+            f"setpts=(PTS-STARTPTS)/{args.speed},fps=30,format=yuv420p"
+        )
+        command = [
+            "ffmpeg", "-hide_banner", "-loglevel", "warning", "-y", "-i", str(original), "-an",
+            "-vf", video_filter,
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.1",
+            "-crf", str(args.crf), "-preset", "medium", "-r", "30", "-fps_mode", "cfr",
+            "-movflags", "+faststart", "-f", "mp4", str(temp_path),
+        ]
+        subprocess.run(command, check=True)
+        saved_details = inspect_video(temp_path)
+        issues = audit_details(saved_details)
+        if issues:
+            raise SystemExit("Edited clip failed validation: " + "; ".join(issues))
+        os.replace(temp_path, destination)
+
+        manifest = load_manifest()
+        record = manifest["videos"].get(args.name, {})
+        record.update({
+            "file": destination.name,
+            "editedAt": datetime.now(timezone.utc).isoformat(),
+            "originalFile": str(original.relative_to(ROOT)),
+            "originalDuration": round(original_details["duration"], 4),
+            "trimStart": args.start,
+            "trimEnd": args.end,
+            "playbackSpeed": args.speed,
+            "savedFrames": saved_details["frames"],
+            "savedDuration": round(saved_details["duration"], 4),
+            "savedResolution": f"{saved_details['width']}x{saved_details['height']}",
+            "savedBytes": saved_details["bytes"],
+            "sha256": sha256(destination),
+            "encoder": "libx264",
+            "verified": True,
+        })
+        manifest["videos"][args.name] = record
+        write_manifest(manifest)
+        print(
+            f"Edited {args.name}: {args.start:.2f}–{args.end:.2f}s at {args.speed:.2f}x "
+            f"→ {saved_details['duration']:.2f}s"
+        )
+    finally:
+        if temp_path.exists():
+            temp_path.unlink()
+    return 0
+
+
 def cmd_audit(_args: argparse.Namespace) -> int:
     manifest = load_manifest()
     fallbacks = manifest.get("fallbacks", {})
@@ -281,6 +356,14 @@ def main() -> int:
     import_parser.add_argument("--crf", type=int, default=20)
     import_parser.add_argument("--replace", action="store_true")
     import_parser.set_defaults(func=cmd_import)
+
+    edit_parser = subparsers.add_parser(help="Shorten an imported stinger without losing its original", name="edit")
+    edit_parser.add_argument("name")
+    edit_parser.add_argument("--start", type=float, required=True)
+    edit_parser.add_argument("--end", type=float, required=True)
+    edit_parser.add_argument("--speed", type=float, default=1.0)
+    edit_parser.add_argument("--crf", type=int, default=18)
+    edit_parser.set_defaults(func=cmd_edit)
 
     audit_parser = subparsers.add_parser("audit", help="Recheck every imported avatar video.")
     audit_parser.set_defaults(func=cmd_audit)

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Force Reaction · Scene Manager</title>
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body style="overflow:auto;padding:20px">
+  <main style="max-width:1180px;margin:0 auto">
+    <div class="manager-header">
+      <div>
+        <p class="eyebrow">Force Reaction · Standalone Editor</p>
+        <h2>Scene &amp; Target Manager</h2>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button type="button" class="cantina-primary" id="sm-approve-btn">Approve scene</button>
+        <a class="archive-link archive-link-gold" href="./">Back to app</a>
+      </div>
+    </div>
+    <div class="manager-grid">
+      <ul class="manager-scene-list" id="sm-scene-list"></ul>
+      <div class="manager-editor">
+        <div class="manager-stage" id="sm-stage">
+          <img id="sm-img" src="./media/cantina/cantina-search.png" alt="Scene editor">
+          <div class="manager-circles" id="sm-circles"></div>
+        </div>
+        <div class="manager-controls">
+          <input id="sm-label" class="archive-input" type="text" maxlength="32" placeholder="Target label (e.g. Suspect, Jake)...">
+          <label class="manager-radius-wrap">Radius <input id="sm-radius" type="range" min="3" max="18" value="8"></label>
+          <button type="button" class="cantina-secondary" id="sm-add">Add target</button>
+          <button type="button" class="archive-btn archive-btn-danger" id="sm-del">Delete target</button>
+        </div>
+        <ul class="manager-target-list" id="sm-target-list"></ul>
+      </div>
+    </div>
+  </main>
+  <script src="./scene-manager.js"></script>
+</body>
+</html>

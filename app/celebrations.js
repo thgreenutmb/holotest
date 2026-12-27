@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const VIDEO_IDS = new Set(["jake01", "jake02", "lauren02", "tim01", "gaylynn01", "gaylynn02", "hazel01", "hazel02"]);
+  const VIDEO_IDS = new Set(["jake01", "jake02", "lauren01", "lauren02", "tim01", "tim02", "gaylynn01", "gaylynn02", "hazel01", "hazel02"]);
   const stage = document.querySelector("#result-stage");
   const video = document.querySelector("#result-video");
   const image = document.querySelector("#result-image");
@@ -55,9 +55,13 @@
     clearTimeout(activeTimer);
     const contestant = queue.shift();
     if (!contestant) {
+      const hadWinner = currentContestant && currentContestant.celebrationType !== "avatar-selection";
       currentContestant = null;
       stage.hidden = true;
       video.pause();
+      if (hadWinner) {
+        window.dispatchEvent(new CustomEvent("holotest:celebrations-done"));
+      }
       return;
     }
     currentContestant = contestant;
@@ -67,7 +71,7 @@
     kicker.textContent = copy.kicker;
     name.textContent = contestant.name;
     delta.textContent = contestant.celebrationType === "avatar-selection" ? "" : `${amount >= 0 ? "+" : "−"}${Math.abs(amount)} CR`;
-    streak.textContent = contestant.celebrationType === "avatar-selection" ? "" : (Number(contestant.streak) > 1 ? `${contestant.streak} win streak` : "");
+    streak.textContent = "";
     detail.textContent = copy.detail;
     stage.className = `result-stage${copy.loss ? " is-loss" : ""}`;
     stage.hidden = false;
@@ -86,7 +90,13 @@
     } else {
       useStill(contestant);
     }
-    activeTimer = window.setTimeout(playNext, reduceMotion ? 3200 : 6200);
+    const copyEl = stage.querySelector(".result-copy");
+    if (copyEl) copyEl.hidden = true;
+    clearTimeout(window._stingerTextTimer);
+    window._stingerTextTimer = window.setTimeout(() => {
+      if (copyEl) copyEl.hidden = false;
+    }, 4000);
+    activeTimer = window.setTimeout(playNext, reduceMotion ? 5200 : 7500);
   }
 
   function animateScoreChanges(previous, next) {
@@ -121,13 +131,12 @@
     }
     if (options.fromInitialFetch || next.phase !== "reveal") return;
     if (previous.phase === "reveal" && previous.roundId === next.roundId) return;
-    let results = (next.contestants || []).filter(c => Number(c.resultRoundId) === Number(next.roundId) && c.lastResult !== "miss");
-    if (options.contestantActive && next.contestant) {
-      results = results.filter(c => c.id === next.contestant.id);
-    }
+    let results = (next.contestants || []).filter(c => Number(c.resultRoundId) === Number(next.roundId) && c.lastResult !== "miss" && (Number(c.lastDelta) || 0) > 0);
     results.sort((a, b) => (Number(b.lastDelta) || 0) - (Number(a.lastDelta) || 0));
-    queue.push(...results);
-    if (stage.hidden && queue.length) playNext();
+    if (results.length) {
+      queue.push(results[0]);
+      if (stage.hidden && queue.length) playNext();
+    }
   }
 
   function loadImage(src) {
