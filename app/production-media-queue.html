@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Production Media Studio · Evaluation Suite</title>
+  <link rel="stylesheet" href="production-media-queue.css">
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div><p class="eyebrow">Evaluation Suite · Production</p><h1>Media Studio</h1><p>Finish the remaining module briefings first. Scoreboard ambience is optional polish. Completed clips, Veyruun crowd scenes, and low-value completion bridges are intentionally omitted.</p></div>
+      <a href="./">Return to suite</a>
+    </header>
+    <nav class="filters" aria-label="Filter jobs">
+      <button class="active" data-filter="all">All remaining</button><button data-filter="briefing">Briefings · priority</button><button data-filter="scoreboard">Scoreboards · optional</button>
+    </nav>
+    <div class="summary"><strong id="job-count">5 remaining</strong><span id="import-count">Checking imported clips…</span></div>
+    <section id="jobs" class="jobs" aria-live="polite"></section>
+    <footer>Media Studio v1.3 · Expected output: silent H.264 MP4, landscape 16:9</footer>
+  </main>
+  <template id="job-template"><article class="job"><div class="poster-wrap"><img class="poster" alt=""><span class="status">Ready for Gemini</span></div><div class="copy"><p class="category"></p><h2></h2><code></code><p class="intent"></p><details><summary>1 · Image prompt (only if replacing the still)</summary><pre class="image-prompt"></pre><button class="copy-btn copy-image">Copy image prompt</button></details><details open><summary>2 · Video prompt</summary><pre class="video-prompt"></pre><button class="copy-btn copy-video">Copy video prompt</button></details><div class="actions"><a class="gemini" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Open Gemini</a></div></div></article></template>
+  <script src="production-media-queue.js"></script>
+</body>
+</html>

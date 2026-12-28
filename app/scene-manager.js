@@ -13,17 +13,27 @@ const DEFAULTS = [
   { num: "10", id: "temple-excavation-v2", label: "10 · Temple Excavation v2", image: "./media/cantina/temple-excavation-v2.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "11", id: "orbital-shipyard", label: "11 · Orbital Shipyard", image: "./media/cantina/orbital-shipyard.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "12", id: "festival-procession", label: "12 · Festival Procession", image: "./media/cantina/festival-procession.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
-  { num: "13", id: "festival-procession-v2", label: "13 · Festival Procession v2", image: "./media/cantina/festival-procession-v2.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] }
+  { num: "13", id: "festival-procession-v2", label: "13 · Festival Procession v2", image: "./media/cantina/festival-procession-v2.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "14", id: "desert-festival", label: "14 · Desert Festival", image: "./media/cantina/desert-festival.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "15", id: "droid-repair-bazaar", label: "15 · Droid Repair Bazaar", image: "./media/cantina/droid-repair-bazaar.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "16", id: "orbital-lounge", label: "16 · Orbital Lounge", image: "./media/cantina/orbital-lounge.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "17", id: "rainy-transit-station", label: "17 · Rainy Transit Station", image: "./media/cantina/rainy-transit-station.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "18", id: "spaceport-customs", label: "18 · Spaceport Customs", image: "./media/cantina/spaceport-customs.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
+  { num: "19", id: "underground-food-market", label: "19 · Underground Food Market", image: "./media/cantina/underground-food-market.png", approved: false, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] }
 ];
 
 let scenes = (() => {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
-    if (Array.isArray(raw) && raw.length) return raw;
+    if (Array.isArray(raw) && raw.length) {
+      const existingIds = new Set(raw.map((s) => s.id));
+      const missing = DEFAULTS.filter((d) => !existingIds.has(d.id)).map((d) => JSON.parse(JSON.stringify(d)));
+      return missing.length ? raw.concat(missing) : raw;
+    }
   } catch {}
   return JSON.parse(JSON.stringify(DEFAULTS));
 })();
-let sceneIdx = 0;
+let sceneIdx = Math.max(0, scenes.findIndex((s) => !s.approved));
 let targetIdx = 0;
 
 const sceneList = document.querySelector("#sm-scene-list");

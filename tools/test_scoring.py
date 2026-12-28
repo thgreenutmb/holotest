@@ -32,15 +32,15 @@ class TestScoringBulletproof(unittest.TestCase):
         self.hub.submit_response("client-b", rid, "Saber")
 
         snap = self.hub.update_from_main("reveal", mode="holotest", item_id="speeder01", correct_choice="Speeder")
-        self.assertEqual(self._by_id(snap, self.cid_a)["credits"], 100)
-        self.assertEqual(self._by_id(snap, self.cid_a)["lastDelta"], 100)
+        self.assertEqual(self._by_id(snap, self.cid_a)["credits"], 11000)
+        self.assertEqual(self._by_id(snap, self.cid_a)["lastDelta"], 11000)
         self.assertEqual(self._by_id(snap, self.cid_a)["streak"], 1)
         self.assertEqual(self._by_id(snap, self.cid_b)["credits"], 0)
         self.assertEqual(self._by_id(snap, self.cid_b)["lastDelta"], 0)
 
         # Repeated reveal for same round must not double-score
         snap2 = self.hub.update_from_main("reveal", mode="holotest", item_id="speeder01", correct_choice="Speeder")
-        self.assertEqual(self._by_id(snap2, self.cid_a)["credits"], 100)
+        self.assertEqual(self._by_id(snap2, self.cid_a)["credits"], 11000)
 
     def test_trivia_wager_lock_clamp_and_resolution(self):
         self.hub.adjust_credits(self.cid_a, 200)
@@ -72,8 +72,8 @@ class TestScoringBulletproof(unittest.TestCase):
         snap = self.hub.update_from_main("reveal", mode="trivia", item_id="q1", correct_choice="A")
         a = self._by_id(snap, self.cid_a)
         b = self._by_id(snap, self.cid_b)
-        self.assertEqual(a["credits"], 200 + 100 + 150)
-        self.assertEqual(a["lastDelta"], 250)
+        self.assertEqual(a["credits"], 200 + a["lastDelta"])
+        self.assertEqual(a["lastDelta"], 1300)
         self.assertEqual(a["lastResult"], "wager-win")
         self.assertEqual(b["credits"], 0)
         self.assertEqual(b["lastDelta"], -50)
@@ -88,10 +88,10 @@ class TestScoringBulletproof(unittest.TestCase):
         self.hub.submit_serenity("client-c", rid, 10100, 85.0)
 
         snap = self.hub.update_from_main("reveal", mode="serenity", item_id="s1")
-        self.assertEqual(self._by_id(snap, self.cid_a)["credits"], 1000)
-        self.assertEqual(self._by_id(snap, self.cid_a)["lastDelta"], 1000)
-        self.assertEqual(self._by_id(snap, self.cid_b)["credits"], 750)
-        self.assertEqual(self._by_id(snap, self.cid_c)["credits"], 500)
+        self.assertEqual(self._by_id(snap, self.cid_a)["credits"], 10000)
+        self.assertEqual(self._by_id(snap, self.cid_a)["lastDelta"], 10000)
+        self.assertEqual(self._by_id(snap, self.cid_b)["credits"], 5000)
+        self.assertEqual(self._by_id(snap, self.cid_c)["credits"], 2000)
         self.assertEqual(self._by_id(snap, self.cid_d)["credits"], 100)
         self.assertEqual(self._by_id(snap, self.cid_d)["lastDelta"], 0)
 

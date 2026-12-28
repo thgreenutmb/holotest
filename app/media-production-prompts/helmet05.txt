@@ -1,0 +1,36 @@
+Create one silent, seamless 8-second 16:9 image-to-video clip using the uploaded PNG as the only visual and design reference.
+
+SUBJECT AND DESIGN LOCK
+The uploaded object is an approved final design, not concept art. Preserve its exact identity throughout the entire clip: silhouette, geometry, proportions, scale, symmetry or intentional asymmetry, surface openings, panels, edges, emitters, mechanical parts, fine internal structures, and every visible design detail. Treat the object as one rigid, physically consistent three-dimensional artifact. Do not redesign, simplify, beautify, repair, replace, reinterpret, or add to it. Do not make parts appear, disappear, bend, pulse, detach, multiply, melt, or change shape. Previously hidden sides revealed during rotation must look like plausible continuations of this exact same object, with stable construction from frame to frame.
+
+HOLOGRAPHIC APPEARANCE LOCK
+Preserve the uploaded image's delicate cyan-shifted emerald-green technical hologram appearance: translucent near-see-through surfaces, fine luminous contour lines, subtle internal mechanical detail, restrained glow, and dark-to-black transparent-looking areas. Maintain the same brightness, hue, contrast, line weight, and translucency throughout the rotation. Do not turn it into solid metal, opaque plastic, neon, fire, smoke, glass sculpture, a chunky wireframe, or a different hologram style. Do not introduce flicker, glitching, scan distortion, electrical arcs, particles, sparks, trails, bloom pulses, or changing illumination.
+
+MOTION
+The object floats motionless at the exact center of frame and performs one smooth, complete 360-degree turntable rotation around its own vertical axis. Begin in the exact pose shown in the uploaded PNG. Rotate at a perfectly constant angular speed: 45 degrees per second for exactly 8 seconds. End on the same orientation, position, scale, and appearance as the first frame. Rotation is the only motion. The object must not tilt, tumble, wobble, bob, orbit, translate, drift, breathe, flex, or move toward or away from the camera. Keep every component rigidly attached and synchronized with the same rotation.
+
+CAMERA AND FRAMING LOCK
+Use a completely fixed camera. No camera pan, tilt, roll, orbit, dolly, crane, shake, zoom, reframing, focus pull, lens change, cut, transition, or perspective shift. Preserve the source image's landscape framing and object scale. Keep the entire object visible at every angle with generous black margins on all sides. Never crop a blade, wing, antenna, handle, fin, helmet edge, or vehicle extremity. Keep the object's center at the same pixel position for the full clip.
+
+BACKGROUND
+Keep the background perfectly uniform pure black (#000000) in every frame. Do not add a floor, platform, pedestal, shadow, reflection, horizon, room, stars, nebula, fog, vignette, gradient, light source, environment, border, interface, text, caption, logo, watermark, or any other object. The background must not move, brighten, pulse, or reveal texture.
+
+LOOP AND EDITING
+Produce a single uninterrupted shot. The first and final frames must match visually so the clip can repeat without a visible jump. Do not fade in, fade out, dissolve, crossfade, freeze, reverse direction, slow down, accelerate, or hold on the first or final frame. Maintain constant motion through the loop boundary.
+
+AUDIO
+No dialogue, music, ambience, sound effects, or audio track.
+
+OUTPUT INTENT
+The result will play inline, muted, and continuously looping in an offline iPad PWA. Prioritize stable object identity, consistent geometry, clean black margins, restrained holographic detail, and a truly repeatable turntable motion over dramatic cinematic effects.
+
+REJECT THE RESULT IF ANY OF THESE OCCUR
+- The object changes design, silhouette, proportions, number of parts, or surface details.
+- The camera moves or the object drifts, tilts, wobbles, changes size, or becomes cropped.
+- The background is anything other than stable pure black.
+- New scenery, particles, text, shadows, reflections, platforms, or extra objects appear.
+- The holographic color, glow, transparency, or line detail changes noticeably.
+- The rotation is incomplete, reverses, changes speed, or does not return to the starting pose.
+- The beginning and end visibly jump when played back-to-back.
+
+HELMET-SPECIFIC LOCK: Preserve the exact dome, visor or eye openings, faceplate, cheek structures, vents, armor plates, attachments, and rear profile. The helmet is empty and remains upright while rotating around a vertical axis through the center of the neck opening. Do not add a head, face, eyes, wearer, body, stand, reflections, or interior lighting. For helmet02 specifically, preserve the revised armored scout shape from the uploaded PNG; do not add a motorcycle-style peak, broad goggle opening, or unrelated vehicle-helmet features.

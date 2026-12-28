@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "0.13.16";
+const APP_VERSION = "0.13.17";
 const launchParams = new URLSearchParams(location.search);
 const sandboxMode = launchParams.get("sandbox") === "1";
 const sandboxClientId = (launchParams.get("sandboxClient") || "").replace(/[^a-z0-9-]/gi, "").slice(0, 64);
@@ -13,6 +13,7 @@ const itemIds = catalog.ids;
 const videoSet = new Set(catalog.videos);
 const triviaBank = Array.isArray(window.TRIVIA_BANK) ? window.TRIVIA_BANK : [];
 const triviaById = new Map(triviaBank.map(item => [item.id, item]));
+const triviaImagePlacement = window.TRIVIA_IMAGE_PLACEMENT || {};
 const TRIVIA_TIERS = ["easy", "medium", "difficult", "extreme"];
 const NORMAL_TRIVIA_TIERS = ["easy", "medium", "difficult"];
 const TRIVIA_ROUND_LENGTH = Math.min(20, triviaBank.length || 20);
@@ -40,8 +41,74 @@ const scoreboardEmpty = document.querySelector("#scoreboard-empty");
 const scoreboardSyncNote = document.querySelector("#scoreboard-sync-note");
 const scoreboardResetCredits = document.querySelector("#scoreboard-reset-credits");
 const scoreboardContinueBtn = document.querySelector("#scoreboard-continue");
+const scoreboardBackdropStill = document.querySelector("#scoreboard-backdrop-still");
+const scoreboardBackdropVideo = document.querySelector("#scoreboard-backdrop-video");
 const scoreboardClearRoster = document.querySelector("#scoreboard-clear-roster");
 const groupPortraitOpen = document.querySelector("#group-portrait-open");
+const moduleCompletion = document.querySelector("#module-completion");
+const moduleCompletionImage = document.querySelector("#module-completion-image");
+const moduleCompletionTitle = document.querySelector("#module-completion-title");
+const moduleCompletionSubtitle = document.querySelector("#module-completion-subtitle");
+const moduleCompletionClose = document.querySelector("#module-completion-close");
+
+const COMPLETION_META = {
+  identification: ["Identification Complete", "The full recognition cycle has been recorded."],
+  cantina: ["Search Complete", "The final visitor has been identified."],
+  intelligence: ["Intelligence Trial Complete", "The knowledge cycle has been recorded."],
+  serenity: ["Serenity Trial Complete", "Seven focus trials have been recorded."],
+  emotion: ["Emotion Trial Complete", "Restraint telemetry has been recorded."]
+};
+
+const MODULE_WINS_KEY = "jediholotest-module-wins-v1";
+
+function loadModuleWins() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MODULE_WINS_KEY));
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveModuleWins(wins) {
+  try {
+    localStorage.setItem(MODULE_WINS_KEY, JSON.stringify(wins));
+  } catch {}
+}
+
+function recordModuleWins() {
+  const list = activeContestants();
+  if (!list.length) return;
+  const topCredits = Math.max(...list.map(c => Number(c.credits) || 0));
+  if (topCredits <= 0) return;
+  const wins = loadModuleWins();
+  list.forEach(c => {
+    if ((Number(c.credits) || 0) === topCredits) {
+      wins[c.id] = (Number(wins[c.id]) || 0) + 1;
+    }
+  });
+  saveModuleWins(wins);
+}
+
+function showModuleCompletion(kind) {
+  const meta = COMPLETION_META[kind];
+  if (!moduleCompletion || !meta) return;
+  recordModuleWins();
+  moduleCompletionImage.src = `media/completions/${kind}.png`;
+  moduleCompletion.dataset.kind = kind;
+  moduleCompletionTitle.textContent = meta[0];
+  moduleCompletionSubtitle.textContent = meta[1];
+  moduleCompletion.hidden = false;
+}
+
+moduleCompletion?.addEventListener("click", () => {
+  moduleCompletion.hidden = true;
+  returnToCantinaFromScoreboard = false;
+  returnToHolotestFromScoreboard = false;
+  returnToTriviaFromScoreboard = false;
+  if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = true;
+  location.hash = "#/scoreboard";
+});
 
 const display = document.querySelector("#display");
 const selectionPrompt = document.querySelector("#selection-prompt");
@@ -62,6 +129,8 @@ const triviaWagerCounter = document.querySelector("#trivia-wager-counter");
 const triviaCard = document.querySelector("#trivia-card");
 const triviaEyebrow = document.querySelector("#trivia-eyebrow");
 const triviaDifficulty = document.querySelector("#trivia-difficulty");
+const triviaMedia = document.querySelector("#trivia-media");
+const triviaImage = document.querySelector("#trivia-image");
 const triviaQuestion = document.querySelector("#trivia-question");
 const triviaResponseCounter = document.querySelector("#trivia-response-counter");
 const triviaAnswerReveal = document.querySelector("#trivia-answer-reveal");
@@ -74,6 +143,7 @@ const triviaResetButton = document.querySelector("#trivia-reset");
 
 const contestantPad = document.querySelector("#contestant-pad");
 const contestantTitleScreen = document.querySelector("#contestant-title-screen");
+const contestantTitleMedia = document.querySelector("#contestant-title-media");
 const contestantEnterEnrollBtn = document.querySelector("#contestant-enter-enroll");
 const contestantTitleImg = document.querySelector("#contestant-title-img");
 const contestantTitlePlaceholder = document.querySelector("#contestant-title-placeholder");
@@ -131,6 +201,7 @@ const contestantLinkStatus = document.querySelector("#contestant-link-status");
 
 const cantinaModule = document.querySelector("#cantina-module");
 const cantinaBriefing = document.querySelector("#cantina-briefing");
+const veyruunPortraitVideo = document.querySelector("#veyruun-portrait-video");
 const cantinaSearch = document.querySelector("#cantina-search");
 const cantinaScene = document.querySelector("#cantina-scene");
 const cantinaFeedback = document.querySelector("#cantina-feedback");
@@ -178,6 +249,7 @@ let triviaDecks = { easy: [], medium: [], difficult: [], extreme: [] };
 let triviaTierPlan = [];
 let triviaIndex = 0;
 let triviaPhase = "wager";
+let triviaAnswerShownAfterStinger = false;
 let currentTriviaId = null;
 let lastTriviaId = null;
 let lastStepAt = -1000;
@@ -189,6 +261,23 @@ let onboardingActive = false;
 let scoreboardActive = false;
 let cantinaAttempts = 0;
 let cantinaFound = false;
+
+if (veyruunPortraitVideo) {
+  const subjectMedia = veyruunPortraitVideo.closest(".subject-media");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const usePortraitVideo = () => {
+    if (reducedMotion.matches) {
+      veyruunPortraitVideo.pause();
+      subjectMedia?.classList.remove("video-ready");
+      return;
+    }
+    veyruunPortraitVideo.play().catch(() => subjectMedia?.classList.remove("video-ready"));
+  };
+  veyruunPortraitVideo.addEventListener("playing", () => subjectMedia?.classList.add("video-ready"));
+  veyruunPortraitVideo.addEventListener("error", () => subjectMedia?.classList.remove("video-ready"));
+  reducedMotion.addEventListener?.("change", usePortraitVideo);
+  usePortraitVideo();
+}
 let currentRoute = "";
 let mediaToken = 0;
 let renderedChoiceSig = "";
@@ -906,7 +995,15 @@ function renderScoreboard() {
   }
 
   const topCredits = hasContestants ? list[0].credits : 0;
-  const boardSig = JSON.stringify(list.map(c => [c.id, c.name, c.avatar, c.credits, c.lastDelta]));
+  const secondCredits = list.length > 1 ? list[1].credits : null;
+  const scoreboardMood = topCredits >= 1000
+    ? "champion"
+    : secondCredits !== null && Math.abs(topCredits - secondCredits) <= 200
+      ? "close-contest"
+      : "standard";
+  updateScoreboardBackdrop(scoreboardMood);
+  const moduleWins = loadModuleWins();
+  const boardSig = JSON.stringify(list.map(c => [c.id, c.name, c.avatar, c.credits, c.lastDelta, moduleWins[c.id] || 0]));
   if (scoreboardList.dataset.sig === boardSig) return;
   scoreboardList.dataset.sig = boardSig;
 
@@ -951,6 +1048,13 @@ function renderScoreboard() {
 
       const credits = document.createElement("div");
       credits.className = "score-credits";
+      const wins = moduleWins[c.id] || 0;
+      if (wins > 0) {
+        const winsEl = document.createElement("span");
+        winsEl.className = "score-last-delta";
+        winsEl.textContent = wins + (wins === 1 ? " WIN" : " WINS");
+        credits.append(winsEl);
+      }
       if (Number.isFinite(c.lastReactionMs)) {
         const reactEl = document.createElement("span");
         reactEl.className = "score-last-delta";
@@ -991,6 +1095,25 @@ function renderScoreboard() {
   }
 }
 
+function updateScoreboardBackdrop(mood) {
+  if (!scoreboardBackdropStill || !scoreboardBackdropVideo) return;
+  const still = `media/scoreboard/${mood}.png`;
+  scoreboardBackdropStill.src = still;
+  scoreboardBackdropStill.hidden = false;
+  scoreboard.dataset.mood = mood;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    scoreboardBackdropVideo.hidden = true;
+    scoreboardBackdropVideo.pause();
+    return;
+  }
+  scoreboardBackdropVideo.poster = still;
+  scoreboardBackdropVideo.src = `media/scoreboard/${mood}.mp4`;
+  scoreboardBackdropVideo.hidden = false;
+  scoreboardBackdropVideo.play().catch(() => {
+    scoreboardBackdropVideo.hidden = true;
+  });
+}
+
 function renderResponseCounter() {
   const countText = "Responses · " + (serverState.responseCount || 0);
   if (!syncAvailable || phase !== "prompt") {
@@ -1020,6 +1143,15 @@ function renderResponseCounter() {
       });
     triviaWagerCounter.hidden = false;
     triviaWagerCounter.textContent = betEntries.length ? readyPart + " · " + betEntries.join(" · ") : readyPart;
+    const wagerTitle = triviaWagerPrompt.querySelector(".prompt-title");
+    if (wagerTitle) {
+      const betLines = (serverState.contestants || [])
+        .filter(c => Number(wagers[c.id]) > 0)
+        .map(c => `${c.name}: +${wagers[c.id]} CR`);
+      wagerTitle.textContent = betLines.length
+        ? "Place Your Bets · " + betLines.join(" · ")
+        : "Place Your Bets";
+    }
   }
 }
 
@@ -1077,6 +1209,7 @@ function renderContestant() {
     if (window._syncMirroredModuleIntro) window._syncMirroredModuleIntro(null, "idle");
     const showTitle = !contestantTitleDismissed;
     if (contestantTitleScreen) contestantTitleScreen.hidden = !showTitle;
+    if (contestantTitleMedia) contestantTitleMedia.hidden = !showTitle;
     contestantJoinForm.hidden = showTitle;
     contestantWager.hidden = true;
     if (contestantBriefing) contestantBriefing.hidden = true;
@@ -1088,6 +1221,7 @@ function renderContestant() {
   }
 
   if (contestantTitleScreen) contestantTitleScreen.hidden = true;
+  if (contestantTitleMedia) contestantTitleMedia.hidden = true;
   contestantJoinForm.hidden = true;
   if (contestantBriefing) contestantBriefing.hidden = true;
   document.querySelectorAll(".archive-link").forEach(el => { el.hidden = true; });
@@ -1197,6 +1331,7 @@ function renderContestant() {
       syncSerenityPad(serverState.serenityConfig || {}, serverState.roundId);
     } else {
       if (contestantSerenity) contestantSerenity.hidden = true;
+      if (serenityPadBackdropVideo) serenityPadBackdropVideo.pause();
       contestantWait.hidden = false;
       contestantWaitTitle.textContent = "Wait";
       contestantWaitSub.textContent =
@@ -1512,6 +1647,7 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
     serverState.phase,
     serverState.roundId,
     serverState.responseCount,
+    serverState.serenityCount,
     serverState.onboardingComplete,
     serverState.hasResponded,
     serverState.contestants,
@@ -1520,6 +1656,7 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
   if (snapSig !== window._lastRenderSnapSig) {
     window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+    if (serenityActive) updateSerenityMain();
   }
   window.HolotestCelebrations?.handleSnapshot(previousState, serverState, {fromInitialFetch, contestantActive});
 }
@@ -1614,6 +1751,7 @@ async function addContestantFromHost(rawName, avatar = selectedOnboardingAvatar)
     serverState.phase,
     serverState.roundId,
     serverState.responseCount,
+    serverState.serenityCount,
     serverState.onboardingComplete,
     serverState.hasResponded,
     serverState.contestants,
@@ -1622,6 +1760,7 @@ async function addContestantFromHost(rawName, avatar = selectedOnboardingAvatar)
   if (snapSig !== window._lastRenderSnapSig) {
     window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+    if (serenityActive) updateSerenityMain();
   }
 }
 
@@ -1647,6 +1786,7 @@ async function removeContestant(id) {
     serverState.phase,
     serverState.roundId,
     serverState.responseCount,
+    serverState.serenityCount,
     serverState.onboardingComplete,
     serverState.hasResponded,
     serverState.contestants,
@@ -1655,6 +1795,7 @@ async function removeContestant(id) {
   if (snapSig !== window._lastRenderSnapSig) {
     window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+    if (serenityActive) updateSerenityMain();
   }
 }
 
@@ -1680,6 +1821,7 @@ async function adjustContestantCredits(id, delta) {
     serverState.phase,
     serverState.roundId,
     serverState.responseCount,
+    serverState.serenityCount,
     serverState.onboardingComplete,
     serverState.hasResponded,
     serverState.contestants,
@@ -1688,6 +1830,7 @@ async function adjustContestantCredits(id, delta) {
   if (snapSig !== window._lastRenderSnapSig) {
     window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+    if (serenityActive) updateSerenityMain();
   }
 }
 
@@ -1712,6 +1855,7 @@ async function resetAllCredits() {
     serverState.phase,
     serverState.roundId,
     serverState.responseCount,
+    serverState.serenityCount,
     serverState.onboardingComplete,
     serverState.hasResponded,
     serverState.contestants,
@@ -1720,6 +1864,7 @@ async function resetAllCredits() {
   if (snapSig !== window._lastRenderSnapSig) {
     window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+    if (serenityActive) updateSerenityMain();
   }
 }
 
@@ -1744,6 +1889,7 @@ async function clearAllContestants() {
     serverState.phase,
     serverState.roundId,
     serverState.responseCount,
+    serverState.serenityCount,
     serverState.onboardingComplete,
     serverState.hasResponded,
     serverState.contestants,
@@ -1752,6 +1898,7 @@ async function clearAllContestants() {
   if (snapSig !== window._lastRenderSnapSig) {
     window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+    if (serenityActive) updateSerenityMain();
   }
   }
   location.hash = "#/onboarding";
@@ -1843,6 +1990,7 @@ async function startSync() {
     serverState.phase,
     serverState.roundId,
     serverState.responseCount,
+    serverState.serenityCount,
     serverState.onboardingComplete,
     serverState.hasResponded,
     serverState.contestants,
@@ -1851,6 +1999,7 @@ async function startSync() {
   if (snapSig !== window._lastRenderSnapSig) {
     window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+    if (serenityActive) updateSerenityMain();
   }
     if (contestantActive || onboardingActive || scoreboardActive) {
       pollTimer = setInterval(async () => {
@@ -2001,6 +2150,10 @@ if (contestantTitleImg) {
     contestantTitleImg.hidden = true;
     if (contestantTitlePlaceholder) contestantTitlePlaceholder.hidden = false;
   });
+  if (contestantTitleImg.complete && contestantTitleImg.naturalWidth > 0) {
+    contestantTitleImg.hidden = false;
+    if (contestantTitlePlaceholder) contestantTitlePlaceholder.hidden = true;
+  }
 }
 
 contestantSwitchBtn.addEventListener("click", () => {
@@ -2029,14 +2182,14 @@ wagerChips.forEach(chip => {
 });
 
 wagerMinusBtn.addEventListener("click", () => {
-  selectedWager = Math.max(0, selectedWager - 50);
+  selectedWager = Math.max(0, selectedWager - 1000);
   renderContestant();
 });
 
 wagerPlusBtn.addEventListener("click", () => {
   const joined = currentPadContestant();
   const available = joined ? Math.max(0, joined.credits || 0) : 0;
-  selectedWager = Math.min(available, selectedWager + 50);
+  selectedWager = Math.min(available, selectedWager + 1000);
   renderContestant();
 });
 
@@ -2133,6 +2286,8 @@ function syncMedia() {
   holoVideo.defaultMuted = true;
   holoVideo.loop = true;
   holoVideo.playsInline = true;
+  holoVideo.defaultPlaybackRate = 2;
+  holoVideo.playbackRate = 2;
   holoVideo.poster = stillUrl;
   holoVideo.hidden = false;
 
@@ -2250,8 +2405,27 @@ function updateTrivia() {
   triviaEyebrow.textContent = "Question " + numStr;
   const tier = item && item.difficulty ? item.difficulty : "medium";
   triviaDifficulty.hidden = true;
+  const hasWinners = Array.isArray(serverState.winners) && serverState.winners.length > 0;
+  const hideAnswerForStinger = !isPrompt && hasWinners && !triviaAnswerShownAfterStinger;
+  const imagePlacement = item && item.id ? triviaImagePlacement[item.id] : null;
+  const showTriviaImage = imagePlacement === (isPrompt ? "question" : "answer") && !hideAnswerForStinger;
+  if (triviaMedia && triviaImage) {
+    if (item && item.id && showTriviaImage) {
+      triviaMedia.hidden = false;
+      triviaImage.onload = () => {
+        triviaMedia.hidden = false;
+      };
+      triviaImage.onerror = () => {
+        triviaMedia.hidden = true;
+      };
+      triviaImage.src = "./media/trivia/" + item.id + ".jpg";
+    } else {
+      triviaMedia.hidden = true;
+      triviaImage.removeAttribute("src");
+    }
+  }
   triviaQuestion.textContent = item ? item.question : "";
-  triviaAnswerReveal.hidden = isPrompt;
+  triviaAnswerReveal.hidden = isPrompt || hideAnswerForStinger;
   if (!isPrompt && item) {
     const letter = CHOICE_LETTERS[item.answer] || "";
     const answerLabel = item.choices[item.answer] || "";
@@ -2282,6 +2456,7 @@ function triviaStep(reset = false) {
     currentTriviaId = drawTriviaQuestionId(forcedTier);
     triviaPhase = "prompt";
   } else if (triviaPhase === "prompt") {
+    triviaAnswerShownAfterStinger = false;
     triviaPhase = "reveal";
   } else {
     if (triviaIndex === TRIVIA_ROUND_LENGTH - 1) {
@@ -2349,6 +2524,7 @@ function setView() {
   display.hidden = !testActive;
   triviaDisplay.hidden = !triviaActive;
   if (serenityDisplay) serenityDisplay.hidden = !serenityActive;
+  if (!serenityActive && serenityMainBackdropVideo) serenityMainBackdropVideo.pause();
   if (emotionDisplay) emotionDisplay.hidden = !emotionActive;
   contestantPad.hidden = !contestantActive;
   cantinaModule.hidden = !cantinaActive;
@@ -2378,6 +2554,7 @@ function setView() {
     serverState.phase,
     serverState.roundId,
     serverState.responseCount,
+    serverState.serenityCount,
     serverState.onboardingComplete,
     serverState.hasResponded,
     serverState.contestants,
@@ -2386,6 +2563,7 @@ function setView() {
   if (snapSig !== window._lastRenderSnapSig) {
     window._lastRenderSnapSig = snapSig;
     renderAllRosterViews();
+    if (serenityActive) updateSerenityMain();
   }
 
   const mainIdleRoute =
@@ -2459,15 +2637,40 @@ triviaResetButton.addEventListener("click", e => {
 const CANTINA_SCENES = [
   { src: "./media/cantina/cantina-search.png", x: 47.5, y: 29.5, rx: 4.5, ry: 9, hint: "Target revealed — the Veyruun is in the dim crowd near the middle of the room." },
   { src: "./media/cantina/cantina-balcony.png", x: 83.5, y: 73.5, rx: 4.5, ry: 9, hint: "Target revealed — the Veyruun is seated at the lower-right table below the balcony." },
-  { src: "./media/cantina/cantina-alcove.png", x: 73, y: 51, rx: 4.5, ry: 9, hint: "Target revealed — the Veyruun is near the right-center pillar in the midground." }
+  { src: "./media/cantina/cantina-alcove.png", x: 73, y: 51, rx: 4.5, ry: 9, hint: "Target revealed — the Veyruun is near the right-center pillar in the midground." },
+  { src: "./media/cantina/spaceport-customs.png", x: 72, y: 34, rx: 3.4, ry: 7.2, hint: "Target revealed — the Veyruun is a small figure in the right-side customs crowd." },
+  { src: "./media/cantina/underground-food-market.png", x: 80, y: 36, rx: 3.4, ry: 7.2, hint: "Target revealed — the Veyruun is tucked into the right side of the food market." },
+  { src: "./media/cantina/orbital-lounge.png", x: 68, y: 29, rx: 3.4, ry: 7, hint: "Target revealed — the Veyruun is among the upper-right lounge patrons." },
+  { src: "./media/cantina/desert-festival.png", x: 83, y: 36, rx: 3.2, ry: 7, hint: "Target revealed — the Veyruun is near the far-right festival traffic." },
+  { src: "./media/cantina/droid-repair-bazaar.png", x: 65, y: 33, rx: 3.4, ry: 7.2, hint: "Target revealed — the Veyruun is behind the busy droid-repair crowd." },
+  { src: "./media/cantina/rainy-transit-station.png", x: 57, y: 31, rx: 3.2, ry: 7, hint: "Target revealed — the Veyruun is a small figure beneath the upper concourse." }
 ];
 let cantinaSceneIndex = 0;
 
+function getCantinaPlayScenes() {
+  const approved = loadCantinaScenes().filter(s => s && s.approved);
+  if (!approved.length) return CANTINA_SCENES;
+  return approved.map(s => {
+    const t = (s.targets && s.targets[0]) || { label: "Suspect", x: 50, y: 50, r: 8 };
+    const r = Number(t.r) || 8;
+    const label = t.label || "Target";
+    return {
+      src: s.image,
+      x: Number(t.x) || 50,
+      y: Number(t.y) || 50,
+      rx: r,
+      ry: Math.round(r * 1.4 * 10) / 10,
+      hint: `Target revealed — ${label} located in ${s.label || s.id}.`
+    };
+  });
+}
+
 function showCantinaBriefing() {
+  const playScenes = getCantinaPlayScenes();
   cantinaAttempts = 0;
   cantinaFound = false;
-  cantinaSceneIndex = (cantinaSceneIndex + 1) % CANTINA_SCENES.length;
-  const scene = CANTINA_SCENES[cantinaSceneIndex];
+  cantinaSceneIndex = (cantinaSceneIndex + 1) % playScenes.length;
+  const scene = playScenes[cantinaSceneIndex];
   const img = cantinaScene.querySelector("img");
   if (img) img.src = scene.src;
   const ring = cantinaScene.querySelector(".target-ring");
@@ -2588,8 +2791,10 @@ function markCantinaFound(revealed = false) {
   cantinaFound = true;
   cantinaScene.classList.add("found");
   cantinaFeedback.className = "success";
+  const playScenes = getCantinaPlayScenes();
+  const scene = playScenes[cantinaSceneIndex % playScenes.length] || CANTINA_SCENES[0];
   cantinaFeedback.textContent = revealed
-    ? CANTINA_SCENES[cantinaSceneIndex].hint
+    ? scene.hint
     : "Identification confirmed — Veyruun located.";
 }
 
@@ -2606,6 +2811,14 @@ document.querySelector("#reveal-subject").addEventListener("click", () => {
 });
 
 cantinaScene.addEventListener("click", event => {
+  if (syncAvailable && serverState.mode === "cantina") {
+    if (serverState.phase === "prompt") {
+      revealCantinaRound();
+    } else if (serverState.phase === "reveal") {
+      goToCantinaScoreboard();
+    }
+    return;
+  }
   if (cantinaFound) return;
   if (syncAvailable && (serverState.contestants || []).length) return;
   if (event.detail === 0) {
@@ -2618,7 +2831,8 @@ cantinaScene.addEventListener("click", event => {
   const y = ((event.clientY - rect.top) / rect.height) * 100;
   cantinaAttempts++;
   attemptCount.textContent = "Attempts · " + cantinaAttempts;
-  const scene = CANTINA_SCENES[cantinaSceneIndex];
+  const playScenes = getCantinaPlayScenes();
+  const scene = playScenes[cantinaSceneIndex % playScenes.length] || CANTINA_SCENES[0];
   const hit = Math.pow((x - scene.x) / scene.rx, 2) + Math.pow((y - scene.y) / scene.ry, 2) <= 1;
   if (hit) {
     markCantinaFound(false);
@@ -2653,13 +2867,13 @@ document.addEventListener("keydown", e => {
 // 04 · Test of Serenity
 // ============================================================================
 const SERENITY_ROUNDS = [
-  { roundIndex: 0, type: "closed", targetMs: 10000, label: "Round 1 of 7 · Eyes Closed" },
-  { roundIndex: 1, type: "closed", targetMs: 20000, label: "Round 2 of 7 · Eyes Closed" },
-  { roundIndex: 2, type: "closed", targetMs: 30000, label: "Round 3 of 7 · Eyes Closed" },
-  { roundIndex: 3, type: "open", targetMs: 10000, label: "Round 4 of 7 · Eyes Open" },
-  { roundIndex: 4, type: "open", targetMs: 20000, label: "Round 5 of 7 · Eyes Open" },
-  { roundIndex: 5, type: "open", targetMs: 30000, label: "Round 6 of 7 · Eyes Open" },
-  { roundIndex: 6, type: "open", targetMs: 60000, label: "Round 7 of 7 · Final Trial" }
+  { roundIndex: 0, type: "closed", targetMs: 10000, label: "Round 1 of 7 · Eyes Closed", still: "./media/serenity/serene-lake-dawn.png" },
+  { roundIndex: 1, type: "closed", targetMs: 20000, label: "Round 2 of 7 · Eyes Closed", still: "./media/serenity/serene-forest-sanctuary.png" },
+  { roundIndex: 2, type: "closed", targetMs: 30000, label: "Round 3 of 7 · Eyes Closed", still: "./media/serenity/serene-desert-oasis.png" },
+  { roundIndex: 3, type: "open", targetMs: 10000, label: "Round 4 of 7 · Eyes Open", still: "./media/serenity/alien-city-canal-market.png", video: "./media/serenity/alien-city-canal-market.mp4" },
+  { roundIndex: 4, type: "open", targetMs: 20000, label: "Round 5 of 7 · Eyes Open", still: "./media/serenity/alien-city-cliffside.png", video: "./media/serenity/alien-city-cliffside.mp4" },
+  { roundIndex: 5, type: "open", targetMs: 30000, label: "Round 6 of 7 · Eyes Open", still: "./media/serenity/alien-city-night-market.png", video: "./media/serenity/alien-city-night-market.mp4" },
+  { roundIndex: 6, type: "open", targetMs: 60000, label: "Round 7 of 7 · Final Trial", still: "./media/serenity/alien-city-orbital-concourse.png", video: "./media/serenity/alien-city-orbital-concourse.mp4" }
 ];
 
 const serenityDisplay = document.querySelector("#serenity-display");
@@ -2682,8 +2896,12 @@ const serenitySegments = document.querySelector("#serenity-segments");
 const serenityNextBtn = document.querySelector("#serenity-next");
 const serenityResetBtn = document.querySelector("#serenity-reset");
 const serenityFlash = document.querySelector("#serenity-flash");
+const serenityMainBackdropStill = document.querySelector("#serenity-main-backdrop-still");
+const serenityMainBackdropVideo = document.querySelector("#serenity-main-backdrop-video");
 
 const contestantSerenity = document.querySelector("#contestant-serenity");
+const serenityPadBackdropStill = document.querySelector("#serenity-pad-backdrop-still");
+const serenityPadBackdropVideo = document.querySelector("#serenity-pad-backdrop-video");
 const serenityPadCanvas = document.querySelector("#serenity-pad-canvas");
 const serenityPadRound = document.querySelector("#serenity-pad-round");
 const serenityPadTarget = document.querySelector("#serenity-pad-target");
@@ -2700,6 +2918,32 @@ function currentSerenityRound() {
   return SERENITY_ROUNDS[serenityRoundIdx] || SERENITY_ROUNDS[0];
 }
 
+function updateSerenityBackdrop(round, stillEl, videoEl) {
+  if (!round || !stillEl || !videoEl) return;
+  if (stillEl.getAttribute("src") !== round.still) stillEl.setAttribute("src", round.still);
+  stillEl.hidden = false;
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!round.video || reduceMotion) {
+    videoEl.pause();
+    videoEl.hidden = true;
+    videoEl.removeAttribute("src");
+    videoEl.load();
+    return;
+  }
+
+  videoEl.poster = round.still;
+  videoEl.hidden = false;
+  if (videoEl.getAttribute("src") !== round.video) {
+    videoEl.setAttribute("src", round.video);
+    videoEl.load();
+  }
+  videoEl.play().catch(() => {
+    videoEl.hidden = true;
+    stillEl.hidden = false;
+  });
+}
+
 function updateSerenityMain() {
   if (!serenityDisplay) return;
   const round = currentSerenityRound();
@@ -2707,6 +2951,8 @@ function updateSerenityMain() {
   const isPrompt = serenityPhase === "prompt";
   const isReveal = serenityPhase === "reveal";
   const isScoreboard = serenityPhase === "scoreboard";
+
+  updateSerenityBackdrop(round, serenityMainBackdropStill, serenityMainBackdropVideo);
 
   serenityDisplay.classList.toggle("is-prompt", isPrompt);
   if (serenityPromptEl) serenityPromptEl.hidden = !isPrompt;
@@ -2742,12 +2988,9 @@ function updateSerenityMain() {
     }
     if (serenityNextBtn) serenityNextBtn.textContent = "SHOW RESULTS";
   } else if (isReveal) {
-    const metricLabel = round.type === "closed" ? "Steadiness" : "Circle Center Accuracy";
     if (serenityGraphEyebrow) serenityGraphEyebrow.textContent = `Round ${round.roundIndex + 1} Results · ${secs}s`;
-    if (serenityMetricName) serenityMetricName.textContent = metricLabel;
-    if (serenityLegendMetric) serenityLegendMetric.textContent = metricLabel;
     if (serenityNextBtn) serenityNextBtn.textContent = "SCOREBOARD";
-    renderSerenityGraph(serverState.serenityResults || []);
+    renderSerenityGraph(serverState.serenityResults || [], secs);
   } else if (isScoreboard) {
     if (serenitySbRound) serenitySbRound.textContent = String(round.roundIndex + 1);
     if (serenityNextBtn) {
@@ -2758,14 +3001,17 @@ function updateSerenityMain() {
   }
 }
 
-function renderSerenityGraph(results) {
+function renderSerenityGraph(results, targetSec = 10) {
   if (!serenityGraphCanvas) return;
   const ctx = serenityGraphCanvas.getContext("2d");
   const w = serenityGraphCanvas.width;
   const h = serenityGraphCanvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  // Subtle holographic grid
+  const times = results.map(r => Math.max(0, (r.elapsedMs || 0) / 1000));
+  const maxSec = Math.max(targetSec * 1.25, ...times, 1);
+
+  // Subtle holographic grid in seconds
   ctx.strokeStyle = "rgba(72, 245, 190, 0.12)";
   ctx.lineWidth = 1;
   for (let p = 0; p <= 4; p++) {
@@ -2774,14 +3020,35 @@ function renderSerenityGraph(results) {
     ctx.moveTo(48, y);
     ctx.lineTo(w - 24, y);
     ctx.stroke();
+    const val = maxSec * (1 - p / 4);
     ctx.fillStyle = "rgba(180, 235, 215, 0.55)";
-    ctx.font = "11px monospace";
-    ctx.fillText(String(100 - p * 25) + "%", 10, y + 4);
+    ctx.font = "14px monospace";
+    ctx.fillText(val.toFixed(1) + "s", 6, y + 5);
   }
+
+  const plotW = w - 80;
+  const plotH = h - 70;
+
+  // Dashed line at target time
+  const targetY = 30 + plotH - (targetSec / maxSec) * plotH;
+  ctx.save();
+  ctx.setLineDash([8, 6]);
+  ctx.strokeStyle = "#fbbf24";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(48, targetY);
+  ctx.lineTo(w - 24, targetY);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "15px monospace";
+  ctx.textAlign = "right";
+  ctx.fillText(`Target ${targetSec}s`, w - 28, Math.max(22, targetY - 8));
+  ctx.textAlign = "left";
 
   if (!results.length) {
     ctx.fillStyle = "rgba(180, 235, 215, 0.7)";
-    ctx.font = "16px sans-serif";
+    ctx.font = "18px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("No student submissions recorded for this round.", w / 2, h / 2);
     ctx.textAlign = "left";
@@ -2789,34 +3056,28 @@ function renderSerenityGraph(results) {
     return;
   }
 
-  const plotW = w - 80;
-  const plotH = h - 70;
   const groupW = Math.min(110, plotW / results.length);
-  const barW = Math.max(12, Math.min(26, groupW * 0.3));
+  const barW = Math.max(16, Math.min(42, groupW * 0.45));
   const startX = 56 + (plotW - groupW * results.length) / 2;
 
   results.forEach((r, idx) => {
     const cx = startX + idx * groupW + groupW / 2;
-    const tH = (Math.max(0, Math.min(100, r.timeAccuracy || 0)) / 100) * plotH;
-    const sH = (Math.max(0, Math.min(100, r.steadiness || 0)) / 100) * plotH;
+    const elapsedSec = Math.max(0, (r.elapsedMs || 0) / 1000);
+    const barH = (elapsedSec / maxSec) * plotH;
 
-    // Time Accuracy bar
+    // Held time bar
     ctx.fillStyle = "#48f5be";
-    ctx.fillRect(cx - barW - 3, 30 + plotH - tH, barW, tH);
-
-    // Steadiness / Circle Center Accuracy bar
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(cx + 3, 30 + plotH - sH, barW, sH);
+    ctx.fillRect(cx - barW / 2, 30 + plotH - barH, barW, barH);
 
     // Name label
     ctx.fillStyle = "#e6fff6";
-    ctx.font = "12px sans-serif";
+    ctx.font = "15px sans-serif";
     ctx.textAlign = "center";
     const label = (r.name || "Padawan").slice(0, 10);
-    ctx.fillText(label, cx, h - 16);
-    ctx.fillStyle = "rgba(180, 235, 215, 0.7)";
-    ctx.font = "10px monospace";
-    ctx.fillText(((r.elapsedMs || 0) / 1000).toFixed(2) + "s", cx, h - 4);
+    ctx.fillText(label, cx, h - 20);
+    ctx.fillStyle = "rgba(180, 235, 215, 0.75)";
+    ctx.font = "13px monospace";
+    ctx.fillText(elapsedSec.toFixed(2) + "s", cx, h - 3);
   });
   ctx.textAlign = "left";
 
@@ -2832,7 +3093,7 @@ function renderSerenityGraph(results) {
 
         const right = document.createElement("span");
         right.className = "podium-award";
-        const prize = i === 0 ? "+1000 CR" : i === 1 ? "+750 CR" : "+500 CR";
+        const prize = i === 0 ? "+10,000 CR" : i === 1 ? "+5,000 CR" : "+2,000 CR";
         right.textContent = `${r.totalScore ?? 0}% · ${prize}`;
         li.append(left, right);
         return li;
@@ -2878,8 +3139,14 @@ function advanceSerenity() {
     serenityPhase = "scoreboard";
     updateSerenityMain();
   } else {
+    if (serenityRoundIdx >= SERENITY_ROUNDS.length - 1) {
+      showModuleCompletion("serenity");
+      return;
+    }
     serenityRoundIdx = (serenityRoundIdx + 1) % SERENITY_ROUNDS.length;
     serenityPhase = "prompt";
+    serverState.serenityCount = 0;
+    serverState.serenityResults = [];
     updateSerenityMain();
     pushMainState("prompt", true, "serenity");
   }
@@ -2948,6 +3215,9 @@ function syncSerenityPad(config, roundId) {
   const type = config.type === "open" ? "open" : "closed";
   const targetMs = Number(config.targetMs) || 10000;
   const secs = Math.round(targetMs / 1000);
+  const round = SERENITY_ROUNDS[Number(config.roundIndex)] || SERENITY_ROUNDS[0];
+
+  updateSerenityBackdrop(round, serenityPadBackdropStill, serenityPadBackdropVideo);
 
   if (serenityPadState.roundId !== roundId) {
     cancelAnimationFrame(serenityPadState.rafId);
@@ -3001,40 +3271,54 @@ function startSerenityPadLoop() {
   }
 
   if (serenityPadState.type === "open") {
-    // Drifting distractor lines with fading trails
-    serenityPadState.lines.forEach(line => {
-      line.trail.push({ x: line.x, y: line.y });
-      if (line.trail.length > 14) line.trail.shift();
-      line.x += line.vx;
-      line.y += line.vy;
-      if (line.x < 0 || line.x > w) line.vx *= -1;
-      if (line.y < 0 || line.y > h) line.vy *= -1;
-
-      for (let i = 1; i < line.trail.length; i++) {
-        const alpha = (i / line.trail.length) * 0.45;
-        ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(line.trail[i - 1].x, line.trail[i - 1].y);
-        ctx.lineTo(line.trail[i].x, line.trail[i].y);
-        ctx.stroke();
-      }
-    });
-
-    // Moving target circle
-    const pad = 54;
-    serenityPadState.circleX += serenityPadState.circleVx;
-    serenityPadState.circleY += serenityPadState.circleVy;
-    if (serenityPadState.circleX < pad || serenityPadState.circleX > w - pad) serenityPadState.circleVx *= -1;
-    if (serenityPadState.circleY < pad || serenityPadState.circleY > h - pad) serenityPadState.circleVy *= -1;
-
     // Brightness pulse: 1s interval first, then speeds up as a distractor
     const elapsed = serenityPadState.active ? performance.now() - serenityPadState.startMs : 0;
     const freq = elapsed > 4000 ? 1 + (elapsed - 4000) / 2500 : 1;
     const pulse = 0.45 + 0.5 * Math.sin((elapsed / 1000) * Math.PI * 2 * freq);
 
+    // Whole-screen brightness pulse
+    ctx.fillStyle = `rgba(72, 245, 190, ${(0.03 + pulse * 0.16).toFixed(3)})`;
+    ctx.fillRect(0, 0, w, h);
+
+    // Distracting lines moving across the screen with progressively dimmer trailing lines
+    serenityPadState.lines.forEach((line, idx) => {
+      const horizontal = idx % 2 === 0;
+      const limit = horizontal ? h : w;
+      if (typeof line.pos !== "number") {
+        line.pos = horizontal ? line.y : line.x;
+        line.v = (horizontal ? line.vy : line.vx) * 1.4 || 2.2;
+        line.trail = [];
+      }
+      line.trail.push(line.pos);
+      if (line.trail.length > 10) line.trail.shift();
+      line.pos += line.v;
+      if (line.pos < 0 || line.pos > limit) line.v *= -1;
+
+      for (let i = 0; i < line.trail.length; i++) {
+        const alpha = ((i + 1) / line.trail.length) * 0.45;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = i === line.trail.length - 1 ? 2 : 1.2;
+        ctx.beginPath();
+        if (horizontal) {
+          ctx.moveTo(0, line.trail[i]);
+          ctx.lineTo(w, line.trail[i]);
+        } else {
+          ctx.moveTo(line.trail[i], 0);
+          ctx.lineTo(line.trail[i], h);
+        }
+        ctx.stroke();
+      }
+    });
+
+    // Moving target circle (larger)
+    const pad = 78;
+    serenityPadState.circleX += serenityPadState.circleVx;
+    serenityPadState.circleY += serenityPadState.circleVy;
+    if (serenityPadState.circleX < pad || serenityPadState.circleX > w - pad) serenityPadState.circleVx *= -1;
+    if (serenityPadState.circleY < pad || serenityPadState.circleY > h - pad) serenityPadState.circleVy *= -1;
+
     ctx.beginPath();
-    ctx.arc(serenityPadState.circleX, serenityPadState.circleY, 38, 0, Math.PI * 2);
+    ctx.arc(serenityPadState.circleX, serenityPadState.circleY, 64, 0, Math.PI * 2);
     ctx.fillStyle = `rgba(72, 245, 190, ${(0.12 + pulse * 0.28).toFixed(2)})`;
     ctx.fill();
     ctx.lineWidth = 2.5;
@@ -3094,6 +3378,11 @@ if (serenityHoldBtn) {
   serenityHoldBtn.addEventListener("pointerdown", e => {
     if (serenityPadState.type !== "closed" || serenityPadState.active) return;
     e.preventDefault();
+    try {
+      serenityHoldBtn.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture is unavailable
+    }
     serenityPadState.active = true;
     serenityPadState.startMs = performance.now();
     serenityPadState.lastX = e.clientX;
@@ -3119,6 +3408,11 @@ if (serenityPadCanvas) {
   serenityPadCanvas.addEventListener("pointerdown", e => {
     if (serenityPadState.type !== "open" || serenityPadState.active) return;
     e.preventDefault();
+    try {
+      serenityPadCanvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture is unavailable
+    }
     const rect = serenityPadCanvas.getBoundingClientRect();
     serenityPadState.active = true;
     serenityPadState.startMs = performance.now();
@@ -3136,6 +3430,9 @@ if (serenityPadCanvas) {
   serenityPadCanvas.addEventListener("pointerup", finishSerenityTrial);
   serenityPadCanvas.addEventListener("pointercancel", finishSerenityTrial);
 }
+
+window.addEventListener("pointerup", finishSerenityTrial);
+window.addEventListener("pointercancel", finishSerenityTrial);
 
 // ── Test of Emotion (Point Subtraction Aggression Paradigm · Probe Trials) ────
 const EMOTION_TOTAL_ROUNDS = 5;
@@ -3205,7 +3502,7 @@ function renderEmotionTelemetry() {
   if (emotionPhase === "reveal" && emotionRevealList) {
     if (emotionAwardNote) {
       emotionAwardNote.textContent = emotionEnded
-        ? "+50 pts per non-steal round awarded!"
+        ? "+1000 pts per non-steal round awarded!"
         : "+50/round restraint bonus when stopped";
     }
     emotionRevealList.innerHTML = scores.length
@@ -3281,6 +3578,7 @@ function stopEmotionSession() {
   emotionPhase = "reveal";
   updateEmotionMain();
   pushMainState("reveal", false, "emotion", { emotionConfig: { round: emotionTrialNum, isFinal: true } });
+  setTimeout(() => showModuleCompletion("emotion"), 900);
 }
 
 function resetEmotion() {
@@ -3475,7 +3773,7 @@ function startCantinaClockForRound(roundId) {
   }
 }
 
-const CANTINA_SCENES_KEY = "jediholotest-cantina-scenes-v1";
+const CANTINA_SCENES_KEY = "jediholotest-cantina-scenes-v2";
 const DEFAULT_CANTINA_SCENES = [
   { num: "01", id: "cantina-search", label: "01 · Cantina Crowd", image: "./media/cantina/cantina-search.png", approved: true, targets: [{ label: "Suspect", x: 61, y: 43, r: 8 }] },
   { num: "02", id: "spaceport-market", label: "02 · Spaceport Market", image: "./media/cantina/spaceport-market.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
@@ -3490,21 +3788,34 @@ const DEFAULT_CANTINA_SCENES = [
   { num: "11", id: "cantina-balcony-v2", label: "11 · Cantina Balcony v2", image: "./media/cantina/cantina-balcony-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "12", id: "temple-excavation-v2", label: "12 · Temple Excavation v2", image: "./media/cantina/temple-excavation-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "13", id: "festival-procession-v2", label: "13 · Festival Procession v2", image: "./media/cantina/festival-procession-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] }
+  ,{ num: "14", id: "spaceport-customs", label: "14 · Spaceport Customs", image: "./media/cantina/spaceport-customs.png", approved: true, targets: [{ label: "Veyruun", x: 72, y: 34, r: 5 }] }
+  ,{ num: "15", id: "underground-food-market", label: "15 · Underground Food Market", image: "./media/cantina/underground-food-market.png", approved: true, targets: [{ label: "Veyruun", x: 80, y: 36, r: 5 }] }
+  ,{ num: "16", id: "orbital-lounge", label: "16 · Orbital Lounge", image: "./media/cantina/orbital-lounge.png", approved: true, targets: [{ label: "Veyruun", x: 68, y: 29, r: 5 }] }
+  ,{ num: "17", id: "desert-festival", label: "17 · Desert Festival", image: "./media/cantina/desert-festival.png", approved: true, targets: [{ label: "Veyruun", x: 83, y: 36, r: 5 }] }
+  ,{ num: "18", id: "droid-repair-bazaar", label: "18 · Droid Repair Bazaar", image: "./media/cantina/droid-repair-bazaar.png", approved: true, targets: [{ label: "Veyruun", x: 65, y: 33, r: 5 }] }
+  ,{ num: "19", id: "rainy-transit-station", label: "19 · Rainy Transit Station", image: "./media/cantina/rainy-transit-station.png", approved: true, targets: [{ label: "Veyruun", x: 57, y: 31, r: 5 }] }
 ];
 
 function loadCantinaScenes() {
+  const defaults = JSON.parse(JSON.stringify(DEFAULT_CANTINA_SCENES));
   try {
-    const raw = JSON.parse(localStorage.getItem(CANTINA_SCENES_KEY));
+    const rawV1 = JSON.parse(localStorage.getItem("jediholotest-cantina-scenes-v1"));
+    const rawV2 = JSON.parse(localStorage.getItem(CANTINA_SCENES_KEY));
+    const raw = (Array.isArray(rawV1) && rawV1.length) ? rawV1 : rawV2;
     if (Array.isArray(raw) && raw.length) {
-      const approved = raw.filter(s => s && s.approved);
-      if (approved.length) {
-        const orderMap = new Map(DEFAULT_CANTINA_SCENES.map((s, i) => [s.id, i]));
-        approved.sort((a, b) => (orderMap.get(a.id) ?? 99) - (orderMap.get(b.id) ?? 99));
-        return approved;
-      }
+      const savedById = new Map(raw.filter(scene => scene && scene.id).map(scene => [scene.id, scene]));
+      return defaults.map(scene => {
+        const saved = savedById.get(scene.id);
+        if (!saved) return scene;
+        return {
+          ...scene,
+          ...saved,
+          targets: Array.isArray(saved.targets) && saved.targets.length ? saved.targets : scene.targets
+        };
+      }).filter(scene => scene.approved);
     }
   } catch {}
-  return JSON.parse(JSON.stringify(DEFAULT_CANTINA_SCENES));
+  return defaults;
 }
 
 function saveCantinaScenes() {
@@ -3696,12 +4007,20 @@ if (contestantCantinaScene) {
   });
 }
 
-if (scoreboardContinueBtn) {
-  scoreboardContinueBtn.addEventListener("click", () => {
-    scoreboardContinueBtn.hidden = true;
+const scoreboardSection = document.querySelector("#scoreboard");
+if (scoreboardSection) {
+  scoreboardSection.addEventListener("click", event => {
+    if (contestantActive) return;
+    if (event.target.closest("a, button")) return;
+    if (!returnToCantinaFromScoreboard && !returnToTriviaFromScoreboard && !returnToHolotestFromScoreboard) return;
+    if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = true;
     if (returnToCantinaFromScoreboard) {
       returnToCantinaFromScoreboard = false;
       const scene = cantinaScenes[activeSceneIdx] || cantinaScenes[0];
+      if (activeSceneIdx === cantinaScenes.length - 1 && activeTargetIdx === scene.targets.length - 1) {
+        showModuleCompletion("cantina");
+        return;
+      }
       if (activeTargetIdx + 1 < scene.targets.length) {
         activeTargetIdx++;
       } else {
@@ -3714,8 +4033,17 @@ if (scoreboardContinueBtn) {
     }
     if (returnToTriviaFromScoreboard) {
       returnToTriviaFromScoreboard = false;
+      if (triviaIndex === TRIVIA_ROUND_LENGTH - 1) {
+        showModuleCompletion("intelligence");
+        return;
+      }
       location.hash = "#/trivia";
       triviaStep();
+      return;
+    }
+    if (index === order.length - 1) {
+      returnToHolotestFromScoreboard = false;
+      showModuleCompletion("identification");
       return;
     }
     returnToHolotestFromScoreboard = false;
@@ -3726,9 +4054,12 @@ if (scoreboardContinueBtn) {
 
 window.addEventListener("holotest:celebrations-done", () => {
   if (triviaActive && triviaPhase === "reveal" && !contestantActive) {
-    returnToTriviaFromScoreboard = true;
-    if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = false;
-    location.hash = "#/scoreboard";
+    triviaAnswerShownAfterStinger = true;
+    updateTrivia();
+    return;
+  }
+  if (cantinaActive && serverState.mode === "cantina" && serverState.phase === "reveal" && !contestantActive) {
+    goToCantinaScoreboard();
   }
 });
 
@@ -3769,14 +4100,16 @@ if ("serviceWorker" in navigator) {
 (function initModuleIntro() {
   const overlay = document.querySelector("#module-intro-overlay");
   const scene = document.querySelector("#module-intro-scene");
+  const sceneVideo = document.querySelector("#module-intro-video");
   const familyPortrait = document.querySelector("#module-family-portrait");
   const content = document.querySelector("#module-intro-content");
   const titleEl = document.querySelector("#module-intro-title");
   const textEl = document.querySelector("#module-intro-text");
+  const titleLockup = document.querySelector("#module-title-lockup");
   const actionsEl = overlay ? overlay.querySelector(".module-intro-actions") : null;
   const backBtn = document.querySelector("#module-intro-back");
   const beginBtn = document.querySelector("#module-intro-begin");
-  if (!overlay || !scene || !familyPortrait || !content || !titleEl || !textEl || !backBtn || !beginBtn) return;
+  if (!overlay || !scene || !sceneVideo || !familyPortrait || !content || !titleEl || !textEl || !titleLockup || !backBtn || !beginBtn) return;
 
   const INTRO_IMAGE = "./media/transitions/transition01-landing-terrace.png";
 
@@ -3785,31 +4118,39 @@ if ("serviceWorker" in navigator) {
       mode: "holotest",
       title: "Force Sensitivity",
       text: "Contestants sense each hidden holographic object and select its category on their pad before you reveal the hologram.",
-      image: "./media/transitions/transition02-archive-chamber.png"
+      image: "./media/starfighters/realistic/starfighter01-carbon-chrome-integrated-pad.png",
+      video: "./media/starfighters/realistic/starfighter01-carbon-chrome-integrated-pad.mp4"
     },
     "#/cantina": {
       mode: "cantina",
       title: "Force Reaction",
       text: "Study the visitor portrait, then locate and tap the matching creature hidden inside the cantina crowd.",
+      groupImage: "./media/transitions/transition03-observation-deck.png",
+      poseSet: "observation",
       image: "./media/transitions/transition03-observation-deck.png"
     },
     "#/trivia": {
       mode: "trivia",
       title: "Test of Intelligence",
       text: "Contestants place optional credit wagers before each question, then lock in their answer on their pad before you reveal the solution.",
-      image: "./media/transitions/transition04-desert-waystation.png"
+      groupImage: "./media/transitions/transition02-archive-chamber.png",
+      poseSet: "archive",
+      image: "./media/starfighters/realistic/starfighter03-carbon-chrome-integrated-pad.png",
+      video: "./media/starfighters/realistic/starfighter03-carbon-chrome-integrated-pad.mp4"
     },
     "#/serenity": {
       mode: "serenity",
       title: "Test of Serenity",
       text: "Contestants hold their focus steady on their pad through escalating rounds without breaking concentration.",
-      image: "./media/transitions/transition05-forest-sanctuary.png"
+      image: "./media/transitions/transition05-forest-sanctuary.png",
+      video: "./media/transitions/transition05-forest-sanctuary.mp4"
     },
     "#/emotion": {
       mode: "emotion",
       title: "Test of Emotion",
       text: "Contestants endure incoming probe distractions for 60 seconds—resisting retaliation while maintaining control.",
-      image: "./media/transitions/transition06-orbital-shipyard.png"
+      image: "./media/starfighters/realistic/starfighter05-gold-chrome-integrated-pad.png",
+      video: "./media/starfighters/realistic/starfighter05-gold-chrome-integrated-pad.mp4"
     }
   };
   const BRIEFS_BY_MODE = Object.fromEntries(Object.values(MODULE_BRIEFS).map(b => [b.mode, b]));
@@ -3818,6 +4159,8 @@ if ("serviceWorker" in navigator) {
     scene.style.backgroundImage = `url("${INTRO_IMAGE}")`;
     if (typeof renderFamilyPortrait === "function") renderFamilyPortrait();
     content.hidden = true;
+    sceneVideo.pause();
+    sceneVideo.hidden = true;
     familyPortrait.hidden = false;
     overlay.hidden = false;
     const closeSplash = () => {
@@ -3833,9 +4176,9 @@ if ("serviceWorker" in navigator) {
   let pendingHash = "";
   let mirroredMode = "";
 
-  function renderFamilyPortrait() {
+  function renderFamilyPortrait(poseSet = "") {
     const contestants = activeContestants().filter(c => c && c.avatar);
-    const sig = JSON.stringify(contestants.map(c => c.avatar));
+    const sig = JSON.stringify([poseSet, ...contestants.map(c => c.avatar)]);
     if (familyPortrait.dataset.sig === sig) return;
     familyPortrait.dataset.sig = sig;
     familyPortrait.style.setProperty("--portrait-count", String(Math.max(1, contestants.length)));
@@ -3843,7 +4186,9 @@ if ("serviceWorker" in navigator) {
     familyPortrait.replaceChildren(...contestants.map(contestant => {
       const image = document.createElement("img");
       const id = avatarIdFromUrl(contestant.avatar);
-      image.src = `./media/avatar-fullbody/${id}.png`;
+      image.src = poseSet
+        ? `./media/avatar-fullbody-poses/${poseSet}/${id}.png`
+        : `./media/avatar-fullbody/${id}.png`;
       image.alt = "";
       image.decoding = "async";
       return image;
@@ -3857,15 +4202,23 @@ if ("serviceWorker" in navigator) {
     }
     titleEl.textContent = brief.title;
     textEl.textContent = brief.text;
+    titleLockup.hidden = brief.mode !== "trivia";
+    content.classList.toggle("has-title-lockup", brief.mode === "trivia");
     if (actionsEl) actionsEl.hidden = readOnly;
     content.hidden = true;
-    renderFamilyPortrait();
+    renderFamilyPortrait(brief.poseSet);
     overlay.classList.remove("is-briefing");
-    scene.style.setProperty("--module-intro-image", `url("${INTRO_IMAGE}")`);
+    scene.style.setProperty("--module-intro-image", `url("${brief.groupImage || INTRO_IMAGE}")`);
     overlay.hidden = false;
     introTimer = setTimeout(() => {
       introTimer = 0;
       scene.style.setProperty("--module-intro-image", `url("${brief.image}")`);
+      if (brief.video && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        sceneVideo.poster = brief.image;
+        sceneVideo.src = brief.video;
+        sceneVideo.hidden = false;
+        sceneVideo.play().catch(() => { sceneVideo.hidden = true; });
+      }
       overlay.classList.add("is-briefing");
       content.hidden = false;
     }, 3000);
@@ -3880,6 +4233,8 @@ if ("serviceWorker" in navigator) {
     mirroredMode = "";
     if (actionsEl) actionsEl.hidden = false;
     overlay.classList.remove("is-briefing");
+    sceneVideo.pause();
+    sceneVideo.hidden = true;
     overlay.hidden = true;
     content.hidden = true;
   }
@@ -3890,7 +4245,7 @@ if ("serviceWorker" in navigator) {
       return;
     }
     if (mirroredMode === mode && !overlay.hidden) {
-      renderFamilyPortrait();
+      renderFamilyPortrait(BRIEFS_BY_MODE[mode].poseSet);
       return;
     }
     mirroredMode = mode;

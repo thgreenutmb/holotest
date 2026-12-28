@@ -97,10 +97,15 @@
 
   <section class="module-intro-overlay" id="module-intro-overlay" hidden aria-live="polite" aria-label="Module briefing">
     <div class="module-intro-scene" id="module-intro-scene" aria-hidden="true">
+      <video id="module-intro-video" muted loop playsinline webkit-playsinline preload="none" hidden></video>
       <div class="module-family-portrait" id="module-family-portrait"></div>
     </div>
     <div class="module-intro-content" id="module-intro-content" hidden>
       <p class="eyebrow" id="module-intro-eyebrow">Trial Briefing</p>
+      <div class="module-title-lockup" id="module-title-lockup" hidden aria-label="Star Wars Trials">
+        <img src="./media/trivia/e03.jpg" alt="Star Wars">
+        <span>Trials</span>
+      </div>
       <h2 class="module-intro-title" id="module-intro-title"></h2>
       <p class="module-intro-text" id="module-intro-text"></p>
       <div class="module-intro-actions">
@@ -146,10 +151,24 @@
       <span><i class="status-light"></i> <span id="onboarding-sync-status">Ready for students</span></span>
       <a class="footer-link" href="#/contestant">Student pad →</a>
       <a class="footer-link" href="#/scoreboard">Scoreboard →</a>
+      <a class="footer-link" href="production-media-queue.html">Media studio →</a>
     </footer>
   </section>
 
+  <section class="module-completion" id="module-completion" hidden aria-labelledby="module-completion-title">
+    <img id="module-completion-image" alt="">
+    <div class="module-completion-copy">
+      <p class="eyebrow">Evaluation recorded</p>
+      <h2 id="module-completion-title">Trial Complete</h2>
+      <p id="module-completion-subtitle">The archive has recorded this session.</p>
+    </div>
+  </section>
+
   <section class="scoreboard" id="scoreboard" hidden aria-labelledby="scoreboard-title">
+    <div class="scoreboard-backdrop" aria-hidden="true">
+      <img id="scoreboard-backdrop-still" src="media/scoreboard/standard.png" alt="">
+      <video id="scoreboard-backdrop-video" muted loop playsinline webkit-playsinline preload="none"></video>
+    </div>
     <header class="cantina-top">
       <div class="cantina-identity">
         <span class="cantina-sigil" aria-hidden="true"><i></i></span>
@@ -168,9 +187,7 @@
       </div>
     </div>
     <footer class="scoreboard-footer">
-      <div class="scoreboard-footer-actions">
-        <button type="button" class="archive-btn archive-btn-primary" id="scoreboard-continue" hidden>Continue →</button>
-      </div>
+      <div class="scoreboard-footer-actions"></div>
     </footer>
   </section>
 
@@ -219,6 +236,9 @@
           <p class="trivia-eyebrow" id="trivia-eyebrow">Question 01</p>
           <span class="trivia-difficulty" id="trivia-difficulty" hidden>Easy</span>
         </div>
+        <div class="trivia-media" id="trivia-media" hidden>
+          <img id="trivia-image" alt="" loading="lazy" />
+        </div>
         <h2 class="trivia-question" id="trivia-question"></h2>
         <p class="response-counter" id="trivia-response-counter" hidden aria-live="polite">Responses · 0</p>
         <div class="trivia-answer-reveal" id="trivia-answer-reveal" hidden>
@@ -249,6 +269,13 @@
 
   <section class="contestant-pad" id="contestant-pad" hidden aria-label="Contestant response pad">
     <div class="screen-effects"></div>
+    <div class="contestant-title-media" id="contestant-title-media" hidden>
+      <img id="contestant-title-img" class="contestant-title-img" src="media/contestant-title.png" alt="">
+      <div class="contestant-title-placeholder" id="contestant-title-placeholder" aria-hidden="true">
+        <span class="prompt-reticle"><i></i></span>
+        <span class="contestant-title-placeholder-label">Title artwork pending</span>
+      </div>
+    </div>
     <header class="top">
       <div class="identity"><span class="insignia"><i></i><i></i><i></i></span><span>ENROLLMENT</span></div>
       <div class="top-actions">
@@ -263,13 +290,6 @@
     </header>
     <div class="contestant-stage">
       <div class="contestant-title-screen" id="contestant-title-screen" hidden>
-        <div class="contestant-title-media">
-          <img id="contestant-title-img" class="contestant-title-img" src="media/contestant-title.png" alt="Jedi Evaluation Suite" hidden>
-          <div class="contestant-title-placeholder" id="contestant-title-placeholder" aria-hidden="true">
-            <span class="prompt-reticle"><i></i></span>
-            <span class="contestant-title-placeholder-label">Title artwork pending</span>
-          </div>
-        </div>
         <p class="contestant-heading">Jedi Evaluation Suite</p>
         <p class="contestant-sub">Padawan identification and training terminal.</p>
         <button type="button" class="archive-btn archive-btn-primary archive-btn-lg contestant-title-btn" id="contestant-enter-enroll">Enroll →</button>
@@ -300,16 +320,16 @@
             <strong id="wager-amount-display">0 CR</strong>
             <span id="wager-available">Available: 0 CR</span>
           </div>
-          <p class="pad-wager-rules">Correct: +100 + bet · Wrong: −bet only</p>
+          <p class="pad-wager-rules">Correct: +1,000 + bet · Wrong: −bet only</p>
           <div class="wager-chips" id="wager-chips" role="group" aria-label="Quick bet amounts">
             <button type="button" class="wager-chip" data-wager="0">0</button>
-            <button type="button" class="wager-chip" data-wager="50">+50</button>
-            <button type="button" class="wager-chip" data-wager="100">+100</button>
-            <button type="button" class="wager-chip" data-wager="200">+200</button>
+            <button type="button" class="wager-chip" data-wager="1000">+1,000</button>
+            <button type="button" class="wager-chip" data-wager="5000">+5,000</button>
+            <button type="button" class="wager-chip" data-wager="10000">+10,000</button>
           </div>
           <div class="wager-stepper">
-            <button type="button" class="wager-step-btn" id="wager-minus" aria-label="Decrease bet by 50">−50</button>
-            <button type="button" class="wager-step-btn" id="wager-plus" aria-label="Increase bet by 50">+50</button>
+            <button type="button" class="wager-step-btn" id="wager-minus" aria-label="Decrease bet by 1000">−1,000</button>
+            <button type="button" class="wager-step-btn" id="wager-plus" aria-label="Increase bet by 1000">+1,000</button>
           </div>
           <button type="button" class="wager-submit-btn" id="wager-submit-btn">Lock In Bet (0 CR)</button>
         </div>
@@ -336,11 +356,16 @@
         </button>
       </div>
       <div class="contestant-wait" id="contestant-wait" hidden>
+        <img class="contestant-wait-scene" src="./media/transitions/transition01-landing-terrace.png" alt="" aria-hidden="true">
         <span class="prompt-reticle" aria-hidden="true"><i></i></span>
         <p class="wait-title" id="contestant-wait-title">Wait</p>
         <p class="wait-sub" id="contestant-wait-sub" hidden></p>
       </div>
       <div class="contestant-serenity" id="contestant-serenity" hidden>
+        <div class="serenity-backdrop serenity-pad-backdrop" aria-hidden="true">
+          <img id="serenity-pad-backdrop-still" alt="">
+          <video id="serenity-pad-backdrop-video" muted loop playsinline webkit-playsinline preload="auto"></video>
+        </div>
         <canvas id="serenity-pad-canvas" class="serenity-pad-canvas" aria-label="Serenity trial surface"></canvas>
         <div class="serenity-pad-hud" id="serenity-pad-hud">
           <p class="serenity-pad-round" id="serenity-pad-round">Round 1 of 7 · Eyes Closed</p>
@@ -389,6 +414,10 @@
   </section>
 
   <section class="display serenity-display is-prompt" id="serenity-display" hidden aria-label="Test of Serenity">
+    <div class="serenity-backdrop serenity-main-backdrop" aria-hidden="true">
+      <img id="serenity-main-backdrop-still" alt="">
+      <video id="serenity-main-backdrop-video" muted loop playsinline webkit-playsinline preload="auto"></video>
+    </div>
     <div class="holo-stage serenity-stage">
       <div class="selection-prompt serenity-prompt" id="serenity-prompt">
         <span class="prompt-reticle" aria-hidden="true"><i></i></span>
@@ -401,11 +430,11 @@
         <div class="serenity-panel-header">
           <div>
             <p class="trivia-eyebrow" id="serenity-graph-eyebrow">Round 1 Results</p>
-            <h2 class="serenity-panel-title">Time Accuracy &amp; <span id="serenity-metric-name">Steadiness</span></h2>
+            <h2 class="serenity-panel-title">Held Time vs. Target</h2>
           </div>
           <div class="serenity-legend">
-            <span><i class="legend-dot legend-time"></i> Time Accuracy</span>
-            <span><i class="legend-dot legend-steady"></i> <span id="serenity-legend-metric">Steadiness</span></span>
+            <span><i class="legend-dot legend-time"></i> Held Time (s)</span>
+            <span>--- Target Time</span>
           </div>
         </div>
         <canvas id="serenity-graph-canvas" class="serenity-graph-canvas" width="900" height="360" aria-label="Round performance graph"></canvas>
@@ -451,7 +480,10 @@
 
     <div class="cantina-briefing" id="cantina-briefing">
       <figure class="subject-card">
-        <img src="./media/cantina/veyruun-portrait.png" alt="Portrait of the Veyruun visitor to identify: sea-green skin, three dark crown horns, amber eyes, glowing turquoise cheek spots, fin-like ears, and a rust-red collar.">
+        <div class="subject-media">
+          <video id="veyruun-portrait-video" src="./media/cantina/veyruun-portrait.mp4" poster="./media/cantina/veyruun-portrait.png" muted loop playsinline preload="metadata" aria-label="Moving reference scene of the Veyruun visitor to identify."></video>
+          <img src="./media/cantina/veyruun-portrait.png" alt="Portrait of the Veyruun visitor to identify: sea-green skin, three dark crown horns, amber eyes, glowing turquoise cheek spots, fin-like ears, and a rust-red collar.">
+        </div>
         <figcaption><span>Archive subject 7A</span><i>Memorize visual signature</i></figcaption>
       </figure>
       <div class="briefing-copy">
@@ -616,6 +648,7 @@
 </section>
 <script src="./catalog.js"></script>
 <script src="./trivia.js"></script>
+<script src="./trivia-images.js"></script>
 <script src="./celebrations.js"></script>
 <script src="./app.js"></script>
 </body></html>

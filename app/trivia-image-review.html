@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Trivia Image Review · Evaluation Suite</title>
+  <link rel="stylesheet" href="trivia-image-review.css">
+</head>
+<body>
+  <main class="review-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Evaluation Suite · Module 03</p>
+        <h1>Trivia image review</h1>
+      </div>
+      <div class="header-actions">
+        <button id="export-review" type="button">Export JSON</button>
+        <a href="./" aria-label="Return to Evaluation Suite">Return to suite</a>
+      </div>
+    </header>
+
+    <section class="statusbar" aria-label="Review progress">
+      <div><strong id="progress-count">Loading…</strong><span id="progress-detail"></span></div>
+      <progress id="review-progress" value="0" max="60">0 of 60</progress>
+      <div class="filters" role="group" aria-label="Filter questions">
+        <button type="button" class="active" data-filter="all">All</button>
+        <button type="button" data-filter="pending">Pending</button>
+        <button type="button" data-filter="yes">Yes</button>
+        <button type="button" data-filter="no">No</button>
+      </div>
+    </section>
+
+    <div id="load-error" class="load-error" role="alert" hidden></div>
+
+    <section class="workspace" id="workspace" hidden>
+      <article class="review-card" aria-live="polite">
+        <div class="image-panel">
+          <img id="question-image" alt="">
+          <div class="image-meta"><span id="question-id"></span><span id="question-tier"></span></div>
+        </div>
+
+        <div class="question-panel">
+          <p class="position" id="queue-position"></p>
+          <h2 id="question-text"></h2>
+          <ol id="choice-list" class="choices"></ol>
+          <p class="answer"><span>Correct answer</span><strong id="answer-text"></strong></p>
+
+          <fieldset class="decision-group">
+            <legend>Is this image a good match?</legend>
+            <div class="segmented decision-buttons">
+              <button id="decision-yes" type="button" data-decision="yes"><span aria-hidden="true">✓</span> Yes</button>
+              <button id="decision-no" type="button" data-decision="no"><span aria-hidden="true">×</span> No</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="placement-group">
+            <legend>When should the approved image appear?</legend>
+            <div class="segmented placement-buttons">
+              <button id="placement-question" type="button" data-placement="question">With question</button>
+              <button id="placement-answer" type="button" data-placement="answer">With answer</button>
+            </div>
+          </fieldset>
+
+          <div class="navigation">
+            <button id="previous-item" type="button">← Previous</button>
+            <button id="next-item" type="button" class="primary">Next →</button>
+          </div>
+          <p class="save-status" id="save-status" role="status">Selections save automatically on this device.</p>
+        </div>
+      </article>
+
+      <aside class="queue-panel" aria-label="Question queue">
+        <div class="queue-heading"><h2>Question queue</h2><button id="clear-review" type="button">Clear</button></div>
+        <div id="question-queue" class="question-queue"></div>
+      </aside>
+    </section>
+
+    <footer>Trivia Image Review v1.0 · Local decisions remain in this browser until exported or cleared</footer>
+  </main>
+  <script src="trivia.js"></script>
+  <script src="trivia-image-review.js"></script>
+</body>
+</html>

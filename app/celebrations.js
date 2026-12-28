@@ -42,6 +42,7 @@
   }
 
   function useStill(contestant) {
+    video.onended = null;
     video.pause();
     video.removeAttribute("src");
     video.hidden = true;
@@ -83,6 +84,10 @@
     video.hidden = true;
     if (VIDEO_IDS.has(id) && !reduceMotion && !copy.loss) {
       stage.classList.add("is-video");
+      video.onended = () => {
+        clearTimeout(activeTimer);
+        playNext();
+      };
       video.src = `./media/avatar-videos/${id}.mp4`;
       video.currentTime = 0;
       video.hidden = false;

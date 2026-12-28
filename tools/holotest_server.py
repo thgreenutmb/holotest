@@ -37,7 +37,8 @@ ITEM_PREFIX_TO_CHOICE = {
     "saber": "Saber",
     "starfighter": "Starfighter",
 }
-CORRECT_CREDITS = 100
+HOLOTEST_CREDITS = 10000
+TRIVIA_BASE_CREDITS = 1000
 
 
 def choice_for_item_id(item_id: str | None) -> str | None:
@@ -134,8 +135,8 @@ class SessionHub:
         rows = list(self.serenity_results.values())
         rows.sort(
             key=lambda r: (
-                -float(r.get("totalScore", 0.0)),
                 abs(float(r.get("elapsedMs", 0.0)) - target_ms),
+                -float(r.get("totalScore", 0.0)),
                 str(r.get("name", "")).lower(),
             )
         )
@@ -460,12 +461,12 @@ class SessionHub:
                     ranked = sorted(
                         self.serenity_results.items(),
                         key=lambda kv: (
-                            -float(kv[1].get("totalScore", 0.0)),
                             abs(float(kv[1].get("elapsedMs", 0.0)) - target_ms),
+                            -float(kv[1].get("totalScore", 0.0)),
                             str(kv[1].get("name", "")).lower(),
                         ),
                     )
-                    prizes = (1000, 750, 500)
+                    prizes = (10000, 5000, 2000)
                     for idx, (responder_key, res) in enumerate(ranked):
                         award = prizes[idx] if idx < len(prizes) else 0
                         res["rank"] = idx + 1
@@ -515,7 +516,7 @@ class SessionHub:
                                 bet = max(0, int(self.wagers.get(cid, 0)))
                                 choice = self.responses.get(cid)
                                 if choice == resolved_correct:
-                                    base_award = CORRECT_CREDITS + bet
+                                    base_award = TRIVIA_BASE_CREDITS + bet
                                     award = base_award + round(base_award * 0.25) if cid == fastest_cid else base_award
                                     record["credits"] += award
                                     record["correct"] += 1
@@ -540,14 +541,23 @@ class SessionHub:
                                     record["lastWager"] = 0
                                     record["resultRoundId"] = self.round_id
                         else:
+                            fastest_cid = None
+                            fastest_time = float("inf")
+                            for cid in self.contestants:
+                                if self.responses.get(cid) == resolved_correct:
+                                    t = self.response_times.get(cid, float("inf"))
+                                    if t < fastest_time:
+                                        fastest_time = t
+                                        fastest_cid = cid
                             for responder_key, choice in self.responses.items():
                                 if choice == resolved_correct and responder_key in self.contestants:
                                     record = self.contestants[responder_key]
-                                    record["credits"] += CORRECT_CREDITS
+                                    award = HOLOTEST_CREDITS + round(HOLOTEST_CREDITS * 0.10) if responder_key == fastest_cid else HOLOTEST_CREDITS
+                                    record["credits"] += award
                                     record["correct"] += 1
                                     record["streak"] = int(record.get("streak", 0)) + 1
                                     record["bestStreak"] = max(int(record.get("bestStreak", 0)), record["streak"])
-                                    record["lastDelta"] = CORRECT_CREDITS
+                                    record["lastDelta"] = award
                                     record["lastResult"] = "correct"
                                     record["lastWager"] = 0
                                     record["resultRoundId"] = self.round_id
@@ -688,8 +698,8 @@ class SessionHub:
             delta = 0
 
             if act == "earn":
-                delta += 100
-                rec["earned"] += 100
+                delta += 1000
+                rec["earned"] += 1000
                 rec["nonStealRounds"] += 1
             elif act == "protect":
                 rec["nonStealRounds"] += 1
@@ -697,8 +707,8 @@ class SessionHub:
                 tid = ch.get("targetId")
                 target_protected = bool(tid and effective.get(tid, {}).get("action") == "protect")
                 if not target_protected:
-                    delta += 200
-                    rec["earned"] += 100
+                    delta += 2500
+                    rec["earned"] += 1000
                 rec["strikesDealt"] += 1
                 self.emotion_events.append({
                     "type": "subtract",
@@ -706,14 +716,14 @@ class SessionHub:
                     "actorName": rec["name"],
                     "targetId": tid,
                     "targetName": ch.get("targetName", ""),
-                    "amount": 0 if target_protected else 100,
+                    "amount": 0 if target_protected else 1000,
                     "blocked": target_protected,
                     "ts": now,
                 })
 
             if act != "protect" and cid in steal_hits:
                 attackers = steal_hits[cid]
-                loss = 100 * len(attackers)
+                loss = 1000 * len(attackers)
                 delta -= loss
                 rec["hitsTaken"] += len(attackers)
                 rec["lastHitBy"] = list(attackers)
@@ -724,7 +734,7 @@ class SessionHub:
         is_final = bool(self.emotion_config.get("isFinal"))
         if is_final:
             for cid, rec in self.emotion_scores.items():
-                bonus = int(rec.get("nonStealRounds", 0)) * 50
+                bonus = int(rec.get("nonStealRounds", 0)) * 1000
                 rec["bonusPoints"] = bonus
                 rec["points"] += bonus
                 if cid in self.contestants:
@@ -953,8 +963,8 @@ class SessionHub:
             delta = 0
 
             if act == "earn":
-                delta += 100
-                rec["earned"] += 100
+                delta += 1000
+                rec["earned"] += 1000
                 rec["nonStealRounds"] += 1
             elif act == "protect":
                 rec["nonStealRounds"] += 1
@@ -962,8 +972,8 @@ class SessionHub:
                 tid = ch.get("targetId")
                 target_protected = bool(tid and effective.get(tid, {}).get("action") == "protect")
                 if not target_protected:
-                    delta += 200
-                    rec["earned"] += 100
+                    delta += 2500
+                    rec["earned"] += 1000
                 rec["strikesDealt"] += 1
                 self.emotion_events.append({
                     "type": "subtract",
@@ -971,14 +981,14 @@ class SessionHub:
                     "actorName": rec["name"],
                     "targetId": tid,
                     "targetName": ch.get("targetName", ""),
-                    "amount": 0 if target_protected else 100,
+                    "amount": 0 if target_protected else 1000,
                     "blocked": target_protected,
                     "ts": now,
                 })
 
             if act != "protect" and cid in steal_hits:
                 attackers = steal_hits[cid]
-                loss = 100 * len(attackers)
+                loss = 1000 * len(attackers)
                 delta -= loss
                 rec["hitsTaken"] += len(attackers)
                 rec["lastHitBy"] = list(attackers)
@@ -989,7 +999,7 @@ class SessionHub:
         is_final = bool(self.emotion_config.get("isFinal"))
         if is_final:
             for cid, rec in self.emotion_scores.items():
-                bonus = int(rec.get("nonStealRounds", 0)) * 50
+                bonus = int(rec.get("nonStealRounds", 0)) * 1000
                 rec["bonusPoints"] = bonus
                 rec["points"] += bonus
                 if cid in self.contestants:

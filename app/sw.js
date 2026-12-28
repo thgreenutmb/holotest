@@ -1,7 +1,7 @@
 "use strict";
-importScripts("./catalog.js");
+importScripts("./catalog.js", "./trivia-images.js");
 
-const CACHE = "holotest-v45";
+const CACHE = "holotest-v58";
 const AVATAR_IDS = ["jake01", "jake02", "lauren01", "lauren02", "tim01", "tim02", "gaylynn01", "gaylynn02", "hazel01", "hazel02"];
 const AVATAR_VIDEO_IDS = ["jake01", "jake02", "lauren01", "lauren02", "tim01", "tim02", "gaylynn01", "gaylynn02", "hazel01", "hazel02"];
 const CORE_ASSETS = [
@@ -12,11 +12,23 @@ const CORE_ASSETS = [
   "./legibility.css",
   "./catalog.js",
   "./trivia.js",
+  "./trivia-images.js",
   "./app.js",
   "./celebrations.js",
   "./sandbox.html",
   "./sandbox.css",
   "./sandbox.js",
+  "./production-media-queue.html",
+  "./production-media-queue.css",
+  "./production-media-queue.js",
+  "./media-production-prompts/speeder04.txt",
+  "./media-production-prompts/speeder05.txt",
+  "./media-production-prompts/starfighter04.txt",
+  "./media-production-prompts/starfighter05.txt",
+  "./media-production-prompts/saber04.txt",
+  "./media-production-prompts/saber05.txt",
+  "./media-production-prompts/helmet04.txt",
+  "./media-production-prompts/helmet05.txt",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
@@ -24,19 +36,60 @@ const CORE_ASSETS = [
   "./media/cantina/cantina-search.png",
   "./media/cantina/cantina-balcony.png",
   "./media/cantina/cantina-alcove.png",
+  "./media/cantina/spaceport-customs.png",
+  "./media/cantina/underground-food-market.png",
+  "./media/cantina/orbital-lounge.png",
+  "./media/cantina/desert-festival.png",
+  "./media/cantina/droid-repair-bazaar.png",
+  "./media/cantina/rainy-transit-station.png",
+  "./media/contestant-title.png",
+  "./media/scoreboard/standard.png",
+  "./media/scoreboard/close-contest.png",
+  "./media/scoreboard/champion.png",
+  "./media/completions/identification.png",
+  "./media/completions/cantina.png",
+  "./media/completions/intelligence.png",
+  "./media/completions/serenity.png",
+  "./media/completions/emotion.png",
+  "./media/starfighters/realistic/starfighter01-carbon-chrome-integrated-pad.png",
+  "./media/starfighters/realistic/starfighter03-carbon-chrome-integrated-pad.png",
+  "./media/starfighters/realistic/starfighter05-gold-chrome-integrated-pad.png",
   "./media/transitions/transition01-landing-terrace.png",
   "./media/transitions/transition02-archive-chamber.png",
   "./media/transitions/transition03-observation-deck.png",
   "./media/transitions/transition04-desert-waystation.png",
   "./media/transitions/transition05-forest-sanctuary.png",
   "./media/transitions/transition06-orbital-shipyard.png",
+  "./media/serenity/serene-lake-dawn.png",
+  "./media/serenity/serene-forest-sanctuary.png",
+  "./media/serenity/serene-desert-oasis.png",
+  "./media/serenity/alien-city-canal-market.png",
+  "./media/serenity/alien-city-cliffside.png",
+  "./media/serenity/alien-city-night-market.png",
+  "./media/serenity/alien-city-orbital-concourse.png",
+  "./media/trivia/e03.jpg",
+  ...Object.keys(self.TRIVIA_IMAGE_PLACEMENT || {}).map(id => "./media/trivia/" + id + ".jpg"),
   ...AVATAR_IDS.map(id => "./media/avatars/" + id + ".png"),
   ...AVATAR_IDS.map(id => "./media/avatar-fullbody/" + id + ".png"),
+  ...AVATAR_IDS.map(id => "./media/avatar-fullbody-poses/observation/" + id + ".png"),
+  ...AVATAR_IDS.map(id => "./media/avatar-fullbody-poses/archive/" + id + ".png"),
   ...self.HOLO_CATALOG.ids.map(id => "./media/stills/" + id + ".png")
 ];
 const VIDEO_ASSETS = [
   ...self.HOLO_CATALOG.videos.map(id => "./media/videos/" + id + ".mp4"),
-  ...AVATAR_VIDEO_IDS.map(id => "./media/avatar-videos/" + id + ".mp4")
+  ...AVATAR_VIDEO_IDS.map(id => "./media/avatar-videos/" + id + ".mp4"),
+  "./media/serenity/alien-city-canal-market.mp4",
+  "./media/serenity/alien-city-cliffside.mp4",
+  "./media/serenity/alien-city-night-market.mp4",
+  "./media/serenity/alien-city-orbital-concourse.mp4"
+  ,"./media/cantina/veyruun-portrait.mp4"
+  ,"./media/transitions/transition06-orbital-shipyard.mp4"
+  ,"./media/transitions/transition04-desert-waystation.mp4"
+  ,"./media/transitions/transition05-forest-sanctuary.mp4"
+  ,"./media/scoreboard/champion.mp4"
+  ,"./media/starfighters/realistic/starfighter01-carbon-chrome-integrated-pad.mp4"
+  ,"./media/starfighters/realistic/starfighter03-carbon-chrome-integrated-pad.mp4"
+  ,"./media/starfighters/realistic/starfighter05-gold-chrome-integrated-pad.mp4"
 ];
 
 self.addEventListener("install", event => {
