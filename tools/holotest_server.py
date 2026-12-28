@@ -1460,6 +1460,29 @@ def detect_lan_ip() -> str:
         return "127.0.0.1"
 
 
+def _print_terminal_qr(url: str) -> None:
+    """Print a scannable QR code in the terminal if qrcode or qrencode is available."""
+    try:
+        import qrcode  # type: ignore
+
+        qr = qrcode.QRCode(border=1)
+        qr.add_data(url)
+        qr.make(fit=True)
+        qr.print_ascii(invert=True)
+        return
+    except Exception:
+        pass
+    import shutil
+    import subprocess
+
+    qrencode = shutil.which("qrencode")
+    if qrencode:
+        try:
+            subprocess.run([qrencode, "-t", "ANSIUTF8", url], check=False)
+        except OSError:
+            pass
+
+
 def main() -> int:
     mimetypes.add_type("application/manifest+json", ".webmanifest")
     parser = argparse.ArgumentParser(description="Run the local Wi-Fi Holotest server for Main + Contestant iPads.")
@@ -1468,13 +1491,17 @@ def main() -> int:
     args = parser.parse_args()
 
     lan_ip = detect_lan_ip()
+    mdns_host = socket.gethostname().split(".")[0]
+    main_url = f"http://{lan_ip}:{args.port}/"
     server = ThreadingHTTPServer((args.host, args.port), HolotestHandler)
     print("Holotest local Wi-Fi server running:")
-    print(f"  Main iPad:       http://{lan_ip}:{args.port}/")
+    print(f"  Main iPad:       {main_url}")
+    print(f"  mDNS (.local):   http://{mdns_host}.local:{args.port}/")
     print(f"  Test of Knowledge: http://{lan_ip}:{args.port}/#/trivia")
     print(f"  Scoreboard:      http://{lan_ip}:{args.port}/#/scoreboard")
     print(f"  Contestant iPad: http://{lan_ip}:{args.port}/#/contestant")
     print(f"  Local preview:   http://localhost:{args.port}/")
+    _print_terminal_qr(main_url)
     print("Press Ctrl+C to stop.")
     try:
         server.serve_forever()
