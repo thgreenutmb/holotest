@@ -271,12 +271,20 @@ if (veyruunPortraitVideo) {
       subjectMedia?.classList.remove("video-ready");
       return;
     }
+    veyruunPortraitVideo.currentTime = 0;
     veyruunPortraitVideo.play().catch(() => subjectMedia?.classList.remove("video-ready"));
   };
   veyruunPortraitVideo.addEventListener("playing", () => subjectMedia?.classList.add("video-ready"));
+  veyruunPortraitVideo.addEventListener("ended", () => {
+    veyruunPortraitVideo.pause();
+    if (Number.isFinite(veyruunPortraitVideo.duration) && veyruunPortraitVideo.duration > 0) {
+      veyruunPortraitVideo.currentTime = Math.max(0, veyruunPortraitVideo.duration - 0.04);
+    }
+  });
   veyruunPortraitVideo.addEventListener("error", () => subjectMedia?.classList.remove("video-ready"));
   reducedMotion.addEventListener?.("change", usePortraitVideo);
   usePortraitVideo();
+  window.replayVeyruunPortraitVideo = usePortraitVideo;
 }
 let currentRoute = "";
 let mediaToken = 0;
@@ -745,7 +753,11 @@ function renderLauncherMeta() {
 
 function drawOnboardingQr() {
   if (!onboardingQrCanvas) return;
-  const padUrl = location.origin + location.pathname + "#/contestant";
+  const isLocalhost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  const hostOrigin = isLocalhost && serverState && serverState.lanHost
+    ? location.protocol + "//" + serverState.lanHost + (location.port ? ":" + location.port : "")
+    : location.origin;
+  const padUrl = hostOrigin + location.pathname + "#/contestant";
   if (onboardingQrUrl) onboardingQrUrl.textContent = padUrl;
   const grid = buildQrMatrix(padUrl);
   if (!grid) return;
@@ -1344,6 +1356,23 @@ function renderContestant() {
   }
   if (contestantSerenity) contestantSerenity.hidden = true;
 
+  if (serverState.mode === "auction") {
+    contestantWager.hidden = true;
+    contestantChoices.hidden = true;
+    if (contestantEmotion) contestantEmotion.hidden = true;
+    contestantWait.hidden = true;
+    const padAuction = document.querySelector("#contestant-auction");
+    if (serverState.phase === "intro") {
+      if (padAuction) padAuction.hidden = true;
+      return;
+    }
+    if (padAuction) padAuction.hidden = false;
+    if (typeof window.syncAuctionUI === "function") window.syncAuctionUI(serverState);
+    return;
+  }
+  const padAuctionEl = document.querySelector("#contestant-auction");
+  if (padAuctionEl) padAuctionEl.hidden = true;
+
   if (serverState.mode === "emotion") {
     contestantWager.hidden = true;
     contestantChoices.hidden = true;
@@ -1517,6 +1546,7 @@ function renderAllRosterViews() {
   renderLauncherMeta();
   renderOnboarding();
   renderScoreboard();
+  if (typeof window.syncAuctionUI === "function") window.syncAuctionUI(serverState);
   renderResponseCounter();
   renderContestant();
 }
@@ -1540,6 +1570,7 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
   serverState = {
     mode: snap.mode || serverState.mode || "idle",
     phase: snap.phase || "idle",
+    auction: snap.auction && typeof snap.auction === "object" ? snap.auction : (serverState.auction || {}),
     roundId: Number(snap.roundId) || 0,
     choices: Array.isArray(snap.choices) && snap.choices.length ? snap.choices : serverState.choices,
     responseCount: Number(snap.responseCount) || 0,
@@ -1596,6 +1627,7 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
           ? serverState.myWager
           : 0
   };
+  if (typeof window.syncAuctionUI === "function") window.syncAuctionUI(serverState);
   if (typeof snap.hasResponded === "boolean" && !snap.hasResponded) {
     saveSubmittedRound(-1);
   }
@@ -1659,6 +1691,9 @@ function applyServerSnapshot(snap, fromInitialFetch = false) {
     if (serenityActive) updateSerenityMain();
   }
   window.HolotestCelebrations?.handleSnapshot(previousState, serverState, {fromInitialFetch, contestantActive});
+  if ((contestantActive || scoreboardActive) && window._syncMirroredModuleIntro) {
+    window._syncMirroredModuleIntro(serverState.mode, serverState.phase);
+  }
 }
 
 async function fetchServerState() {
@@ -2487,7 +2522,9 @@ function setView() {
           ? "serenity"
           : hash === "#/emotion"
             ? "emotion"
-            : hash === "#/contestant"
+            : hash === "#/auction"
+              ? "auction"
+              : hash === "#/contestant"
           ? "contestant"
           : hash === "#/cantina"
             ? "cantina"
@@ -2517,6 +2554,24 @@ function setView() {
   cantinaActive = nextRoute === "cantina";
   onboardingActive = nextRoute === "onboarding";
   scoreboardActive = nextRoute === "scoreboard";
+  const auctionStageEl = document.querySelector("#auction-stage");
+  if (auctionStageEl) auctionStageEl.hidden = nextRoute !== "auction";
+  if (nextRoute === "auction") {
+    serverState.auction = {};
+    if (typeof window.syncAuctionUI === "function") window.syncAuctionUI(serverState);
+    fetch(typeof apiUrl === "function" ? apiUrl("auction/reset") : "auction/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}"
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((snap) => {
+        if (snap && typeof snap === "object") {
+          applyServerSnapshot(snap);
+        }
+      })
+      .catch(() => {});
+  }
 
   launcher.hidden = nextRoute !== "launcher";
   onboarding.hidden = !onboardingActive;
@@ -2593,6 +2648,8 @@ function setView() {
   } else if (emotionActive) {
     updateEmotionMain();
     pushMainState(emotionPhase, false, "emotion").then(() => startSync());
+  } else if (nextRoute === "auction") {
+    pushMainState("idle", false, "auction").then(() => startSync());
   } else if (mainIdleRoute) {
     pushMainState("idle", false, "idle").then(() => startSync());
   } else if (contestantActive) {
@@ -2681,11 +2738,34 @@ function showCantinaBriefing() {
     ring.style.height = (scene.ry * 2) + "%";
   }
   cantinaBriefing.hidden = false;
+  window.replayVeyruunPortraitVideo?.();
   cantinaSearch.hidden = true;
   cantinaScene.classList.remove("found", "miss");
   cantinaFeedback.className = "";
   cantinaFeedback.textContent = "Select the visitor you memorized.";
   attemptCount.textContent = "Attempts · 0";
+}
+
+let cantinaFlashTimer = 0;
+
+function flashCantinaTarget(sceneEl, label) {
+  if (!sceneEl) return;
+  clearTimeout(cantinaFlashTimer);
+  let flashEl = sceneEl.querySelector(".cantina-target-flash");
+  if (!flashEl) {
+    flashEl = document.createElement("span");
+    flashEl.className = "cantina-target-flash";
+    flashEl.setAttribute("aria-hidden", "true");
+    sceneEl.appendChild(flashEl);
+  }
+  flashEl.textContent = `Find ${label || "Suspect"}`;
+  flashEl.hidden = false;
+  flashEl.style.animation = "none";
+  void flashEl.offsetWidth;
+  flashEl.style.animation = "";
+  cantinaFlashTimer = setTimeout(() => {
+    flashEl.hidden = true;
+  }, 2000);
 }
 
 function beginCantinaSearch() {
@@ -2697,6 +2777,7 @@ function beginCantinaSearch() {
   if (sceneImg && cfg.sceneImage) sceneImg.src = cfg.sceneImage;
   const subjectEl = document.querySelector("#cantina-subject");
   if (subjectEl) subjectEl.textContent = cfg.targetLabel || "Subject";
+  flashCantinaTarget(cantinaScene, cfg.targetLabel || "Suspect");
   cantinaFound = false;
   cantinaScene.classList.remove("found", "miss");
   positionCantinaRing(cfg.target);
@@ -3271,14 +3352,32 @@ function startSerenityPadLoop() {
   }
 
   if (serenityPadState.type === "open") {
-    // Brightness pulse: 1s interval first, then speeds up as a distractor
-    const elapsed = serenityPadState.active ? performance.now() - serenityPadState.startMs : 0;
-    const freq = elapsed > 4000 ? 1 + (elapsed - 4000) / 2500 : 1;
-    const pulse = 0.45 + 0.5 * Math.sin((elapsed / 1000) * Math.PI * 2 * freq);
+    // Brightness pulse: 1s -> ~0.8s; for longer trials (>10s), return to 1s at the end
+    const now = performance.now();
+    const targetMs = serenityPadState.targetMs || 10000;
+    let pulse = 0;
+    if (serenityPadState.active) {
+      const elapsed = now - serenityPadState.startMs;
+      const dt = serenityPadState.lastPulseMs ? Math.min(0.1, (now - serenityPadState.lastPulseMs) / 1000) : 0;
+      serenityPadState.lastPulseMs = now;
+      const progress = Math.min(1, Math.max(0, elapsed / targetMs));
+      const freq = targetMs > 10000
+        ? 1 + 0.25 * Math.sin(Math.PI * progress)
+        : 1 + 0.25 * progress;
+      serenityPadState.pulsePhase = (serenityPadState.pulsePhase || 0) + dt * freq * Math.PI * 2;
+      const wave = 0.5 - 0.5 * Math.cos(serenityPadState.pulsePhase);
+      pulse = wave * wave;
+    } else {
+      serenityPadState.pulsePhase = 0;
+      serenityPadState.lastPulseMs = 0;
+    }
 
-    // Whole-screen brightness pulse
-    ctx.fillStyle = `rgba(72, 245, 190, ${(0.03 + pulse * 0.16).toFixed(3)})`;
-    ctx.fillRect(0, 0, w, h);
+    // Whole-screen brightness pulse (0 alpha between pulses so the scene is completely clear)
+    const overlayAlpha = pulse * 0.18;
+    if (overlayAlpha > 0.002) {
+      ctx.fillStyle = `rgba(72, 245, 190, ${overlayAlpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
 
     // Distracting lines moving across the screen with progressively dimmer trailing lines
     serenityPadState.lines.forEach((line, idx) => {
@@ -3801,7 +3900,7 @@ function loadCantinaScenes() {
   try {
     const rawV1 = JSON.parse(localStorage.getItem("jediholotest-cantina-scenes-v1"));
     const rawV2 = JSON.parse(localStorage.getItem(CANTINA_SCENES_KEY));
-    const raw = (Array.isArray(rawV1) && rawV1.length) ? rawV1 : rawV2;
+    const raw = (Array.isArray(rawV2) && rawV2.length) ? rawV2 : rawV1;
     if (Array.isArray(raw) && raw.length) {
       const savedById = new Map(raw.filter(scene => scene && scene.id).map(scene => [scene.id, scene]));
       return defaults.map(scene => {
@@ -4142,6 +4241,8 @@ if ("serviceWorker" in navigator) {
       mode: "serenity",
       title: "Test of Serenity",
       text: "Contestants hold their focus steady on their pad through escalating rounds without breaking concentration.",
+      groupImage: "./media/transitions/transition05-forest-sanctuary.png",
+      poseSet: "forest",
       image: "./media/transitions/transition05-forest-sanctuary.png",
       video: "./media/transitions/transition05-forest-sanctuary.mp4"
     },
@@ -4149,6 +4250,13 @@ if ("serviceWorker" in navigator) {
       mode: "emotion",
       title: "Test of Emotion",
       text: "Contestants endure incoming probe distractions for 60 seconds—resisting retaliation while maintaining control.",
+      image: "./media/starfighters/realistic/starfighter05-gold-chrome-integrated-pad.png",
+      video: "./media/starfighters/realistic/starfighter05-gold-chrome-integrated-pad.mp4"
+    },
+    "#/auction": {
+      mode: "auction",
+      title: "Prize Auction",
+      text: "Check contestant credit totals on the scoreboard, then open bidding for each prize. Click Gavel to award the prize and deduct the winning bid.",
       image: "./media/starfighters/realistic/starfighter05-gold-chrome-integrated-pad.png",
       video: "./media/starfighters/realistic/starfighter05-gold-chrome-integrated-pad.mp4"
     }
@@ -4274,4 +4382,226 @@ if ("serviceWorker" in navigator) {
     closeIntro();
     if (target) location.hash = target;
   });
+})();
+
+(() => {
+  const startBtn = document.querySelector("#auction-start-btn");
+  const gavelBtn = document.querySelector("#auction-gavel-btn");
+  const resetBtn = document.querySelector("#auction-reset-btn");
+  const itemInput = document.querySelector("#auction-item-input");
+  const startInput = document.querySelector("#auction-start-input");
+  const statusPill = document.querySelector("#auction-status-pill");
+  const stingerItem = document.querySelector("#auction-stinger-item");
+  const stingerBidder = document.querySelector("#auction-stinger-bidder");
+  const stingerAmount = document.querySelector("#auction-stinger-amount");
+  const stingerVideo = document.querySelector("#auction-stinger-video");
+  const stingerImg = document.querySelector("#auction-stinger-img");
+
+  const padItem = document.querySelector("#auction-pad-item");
+  const padStinger = document.querySelector("#auction-pad-stinger");
+  const padStingerVideo = document.querySelector("#auction-pad-stinger-video");
+  const padStingerImg = document.querySelector("#auction-pad-stinger-img");
+  const padStingerCaption = document.querySelector("#auction-pad-stinger-caption");
+  const padStatus = document.querySelector("#auction-pad-status");
+  const padActions = document.querySelector("#auction-pad-actions");
+  const nextBtn = document.querySelector("#auction-next-btn");
+  const boostInput = document.querySelector("#auction-boost-input");
+  const boostBtn = document.querySelector("#auction-boost-btn");
+  const padError = document.querySelector("#auction-pad-error");
+
+  let lastMainBidKey = "";
+  let lastPadBidKey = "";
+  let padStingerTimer = 0;
+
+  function avatarBase(avatar) {
+    return String(avatar || "").split("/").pop().replace(/\.[^.]+$/, "");
+  }
+
+  function showStingerAvatar(avatarId, bidKey) {
+    if (!stingerVideo || !stingerImg) return;
+    const base = avatarBase(avatarId);
+    if (!base) {
+      stingerVideo.pause();
+      stingerVideo.removeAttribute("src");
+      stingerVideo.load();
+      stingerVideo.hidden = true;
+      stingerImg.hidden = true;
+      lastMainBidKey = "";
+      return;
+    }
+    if (lastMainBidKey === bidKey) return;
+    lastMainBidKey = bidKey;
+    const mp4 = `./media/avatar-videos/${base}.mp4`;
+    const png = `./media/avatars/${base}.png`;
+    stingerImg.src = png;
+    stingerImg.hidden = false;
+    if (stingerVideo.getAttribute("src") !== mp4) {
+      stingerVideo.src = mp4;
+    }
+    stingerVideo.hidden = false;
+    stingerVideo.currentTime = 0;
+    stingerVideo.onplaying = () => { stingerImg.hidden = true; };
+    stingerVideo.onended = () => {
+      stingerVideo.pause();
+      if (Number.isFinite(stingerVideo.duration) && stingerVideo.duration > 0) {
+        stingerVideo.currentTime = Math.max(0, stingerVideo.duration - 0.04);
+      }
+    };
+    stingerVideo.onerror = () => {
+      stingerVideo.hidden = true;
+      stingerImg.hidden = false;
+    };
+    stingerVideo.play().catch(() => {
+      stingerVideo.hidden = true;
+      stingerImg.hidden = false;
+    });
+  }
+
+  function playPadStinger(avatarId, bidderName, amount, bidKey) {
+    if (!padStinger || !padStingerVideo || !padStingerImg) return;
+    const base = avatarBase(avatarId);
+    if (!base || lastPadBidKey === bidKey) return;
+    lastPadBidKey = bidKey;
+    clearTimeout(padStingerTimer);
+    if (padStingerCaption) padStingerCaption.textContent = `${bidderName} — ${amount} credits`;
+    padStinger.hidden = false;
+    padStingerImg.src = `./media/avatars/${base}.png`;
+    padStingerImg.hidden = false;
+    padStingerVideo.src = `./media/avatar-videos/${base}.mp4`;
+    padStingerVideo.hidden = false;
+    padStingerVideo.currentTime = 0;
+    const finish = () => {
+      clearTimeout(padStingerTimer);
+      padStinger.hidden = true;
+    };
+    padStingerVideo.onplaying = () => { padStingerImg.hidden = true; };
+    padStingerVideo.onended = finish;
+    padStingerVideo.play().catch(() => {
+      padStingerVideo.hidden = true;
+      padStingerTimer = setTimeout(finish, 2500);
+    });
+    padStingerTimer = setTimeout(finish, 5000);
+  }
+
+  function auctionBidIncrement(cur, base) {
+    const b = Math.max(1, Number(base || 100));
+    if (cur >= 25000) return Math.max(b, 2500);
+    if (cur >= 10000) return Math.max(b, 1000);
+    if (cur >= 5000) return Math.max(b, 500);
+    if (cur >= 2500) return Math.max(b, 250);
+    return b;
+  }
+
+  window.syncAuctionUI = function syncAuctionUI(state) {
+    const a = state && state.auction ? state.auction : {};
+    const active = Boolean(a.active);
+    const cur = Number(a.currentBid || 0);
+    const inc = auctionBidIncrement(cur, a.minIncrement);
+    const nextBid = a.highBidderId ? cur + inc : Math.max(1, cur);
+
+    if (statusPill) statusPill.textContent = active ? "Bidding Open" : (a.lastSold ? "Sold" : "Idle");
+    if (gavelBtn) gavelBtn.disabled = !active || !a.highBidderId;
+    if (stingerItem) stingerItem.textContent = a.item || "Prize Auction";
+    const bidKey = a.highBidderId ? `${a.highBidderId}:${cur}` : "";
+    if (active) {
+      if (stingerBidder) stingerBidder.textContent = a.highBidderName || "No bids yet";
+      if (stingerAmount) stingerAmount.textContent = `${cur} credits`;
+      showStingerAvatar(a.highBidderAvatar || "", bidKey);
+      if (a.highBidderAvatar) playPadStinger(a.highBidderAvatar, a.highBidderName, cur, bidKey);
+    } else if (a.lastSold) {
+      if (stingerBidder) stingerBidder.textContent = `SOLD to ${a.lastSold.winnerName}!`;
+      if (stingerAmount) stingerAmount.textContent = `${a.lastSold.amount} credits deducted`;
+      showStingerAvatar(a.lastSold.winnerAvatar || "", `sold:${a.soldSeq}`);
+    } else {
+      if (stingerBidder) stingerBidder.textContent = "Ready to start";
+      if (stingerAmount) stingerAmount.textContent = "0 credits";
+      showStingerAvatar("", "");
+    }
+
+    if (padItem) padItem.textContent = a.item || "Prize Auction";
+    if (padStatus && padActions) {
+      if (!active) {
+        padStatus.textContent = a.lastSold ? `Sold to ${a.lastSold.winnerName} for ${a.lastSold.amount} credits.` : "Waiting for host to start auction…";
+        padActions.hidden = true;
+      } else {
+        const myId = state && state.contestant ? state.contestant.id : "";
+        const isHigh = Boolean(myId && myId === a.highBidderId);
+        padStatus.textContent = a.highBidderName
+          ? `High bid: ${a.highBidderName} (${cur} credits)${isHigh ? " — You lead!" : ""}`
+          : `Opening bid: ${nextBid} credits`;
+        padActions.hidden = isHigh;
+        if (nextBtn) nextBtn.textContent = `Bid ${nextBid}`;
+        if (boostInput) {
+          boostInput.min = String(nextBid);
+          if (!boostInput.value || Number(boostInput.value) < nextBid) boostInput.value = String(nextBid + inc);
+        }
+      }
+    }
+  };
+
+  async function postAuction(path, payload) {
+    const url = typeof apiUrl === "function" ? apiUrl(path) : path;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Request failed");
+    if (typeof applyServerState === "function") applyServerState(data);
+    window.syncAuctionUI(data);
+    return data;
+  }
+
+  if (startBtn) {
+    startBtn.addEventListener("click", () => {
+      postAuction("auction/start", {
+        item: itemInput ? itemInput.value : "Prize Auction",
+        startingBid: startInput ? Number(startInput.value || 0) : 0,
+        minIncrement: 100
+      }).catch(() => {});
+    });
+  }
+  if (gavelBtn) {
+    gavelBtn.addEventListener("click", () => {
+      postAuction("auction/gavel", {})
+        .then(() => {
+          if (scoreboardContinueBtn) {
+            scoreboardContinueBtn.hidden = false;
+            scoreboardContinueBtn.onclick = () => { location.hash = "#/auction"; };
+          }
+          location.hash = "#/scoreboard";
+        })
+        .catch(() => {});
+    });
+  }
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      postAuction("auction/reset", {}).catch(() => {});
+    });
+  }
+  async function submitBid(amount) {
+    if (padError) padError.hidden = true;
+    try {
+      await postAuction("auction/bid", { clientId, amount });
+    } catch (err) {
+      if (padError) {
+        padError.textContent = err.message;
+        padError.hidden = false;
+      }
+    }
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => {
+      const a = serverState && serverState.auction ? serverState.auction : {};
+      const cur = Number(a.currentBid || 0);
+      const nextBid = a.highBidderId ? cur + auctionBidIncrement(cur, a.minIncrement) : Math.max(1, cur);
+      submitBid(nextBid);
+    });
+  }
+  if (boostBtn) {
+    boostBtn.addEventListener("click", () => {
+      submitBid(Number(boostInput ? boostInput.value : 0));
+    });
+  }
 })();

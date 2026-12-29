@@ -30,7 +30,7 @@ AVATAR_ACTION_PROMPTS_DIR = ROOT / "tools" / "prompts" / "avatar-actions"
 AVATAR_VIDEOS_DIR = APP_DIR / "media" / "avatar-videos"
 AVATAR_VIDEO_MANIFEST = AVATAR_VIDEOS_DIR / "manifest.json"
 HOLOTEST_CHOICES = ("Speeder", "Stormtrooper", "Saber", "Starfighter")
-VALID_MODES = ("idle", "holotest", "cantina", "scoreboard", "trivia", "serenity", "emotion")
+VALID_MODES = ("idle", "holotest", "cantina", "scoreboard", "trivia", "serenity", "emotion", "auction")
 ITEM_PREFIX_TO_CHOICE = {
     "speeder": "Speeder",
     "helmet": "Stormtrooper",
@@ -82,6 +82,15 @@ class SessionHub:
         self.client_links: dict[str, str] = {}  # clientId -> contestantId
         self._next_contestant_num: int = 1
         self.onboarding_complete: bool = False
+        self.auction_active: bool = False
+        self.auction_item: str = "Prize Auction"
+        self.auction_current_bid: int = 0
+        self.auction_min_increment: int = 100
+        self.auction_high_bidder_id: str = ""
+        self.auction_high_bidder_name: str = ""
+        self.auction_high_bidder_avatar: str = ""
+        self.auction_sold_seq: int = 0
+        self.auction_last_sold: dict | None = None
         self.avatar_events: list[dict] = []
         self._next_avatar_event_id: int = 1
         self.updated_at: float = time.time()
@@ -144,6 +153,7 @@ class SessionHub:
 
     def _snapshot_locked(self, client_id: str | None = None) -> dict:
         data = {
+            "lanHost": f"{socket.gethostname().split('.')[0]}.local",
             "mode": self.mode,
             "phase": self.phase,
             "roundId": self.round_id,
@@ -175,6 +185,17 @@ class SessionHub:
             "emotionForcedActorId": self.emotion_forced_actor_id if self.mode == "emotion" else "",
             "emotionForcedTargetName": self.emotion_forced_target_name if self.mode == "emotion" else "",
             "onboardingComplete": self.onboarding_complete,
+            "auction": {
+                "active": self.auction_active,
+                "item": self.auction_item,
+                "currentBid": self.auction_current_bid,
+                "minIncrement": self.effective_auction_increment(),
+                "highBidderId": self.auction_high_bidder_id,
+                "highBidderName": self.auction_high_bidder_name,
+                "highBidderAvatar": self.auction_high_bidder_avatar,
+                "soldSeq": self.auction_sold_seq,
+                "lastSold": dict(self.auction_last_sold) if self.auction_last_sold else None,
+            },
             "contestants": self._sorted_contestants_locked(),
             "avatarEvents": [dict(event) for event in self.avatar_events[-50:]],
             "updatedAt": self.updated_at,
@@ -204,7 +225,7 @@ class SessionHub:
             "id": cid,
             "name": name,
             "avatar": avatar,
-            "credits": 0,
+            "credits": 10000,
             "correct": 0,
             "streak": 0,
             "bestStreak": 0,
@@ -328,7 +349,7 @@ class SessionHub:
     def reset_credits(self) -> dict:
         with self._lock:
             for record in self.contestants.values():
-                record["credits"] = 0
+                record["credits"] = 10000
                 record["correct"] = 0
                 record["streak"] = 0
                 record["bestStreak"] = 0
@@ -359,6 +380,93 @@ class SessionHub:
     def set_onboarding_complete(self, complete: bool) -> dict:
         with self._lock:
             self.onboarding_complete = bool(complete)
+            self.updated_at = time.time()
+            snap = self._snapshot_locked()
+            self._broadcast_locked(snap)
+            return snap
+
+    def auction_start(self, item_name: str = "Prize Auction", starting_bid: int = 1000, min_increment: int = 50) -> dict:
+        with self._lock:
+            self.mode = "auction"
+            self.phase = "prompt"
+            self.auction_active = True
+            self.auction_item = (str(item_name or "").strip()[:48]) or "Prize Auction"
+            self.auction_current_bid = max(1000, int(starting_bid))
+            self.auction_min_increment = max(1, int(min_increment))
+            self.auction_high_bidder_id = ""
+            self.auction_high_bidder_name = ""
+            self.auction_high_bidder_avatar = ""
+            self.updated_at = time.time()
+            snap = self._snapshot_locked()
+            self._broadcast_locked(snap)
+            return snap
+
+    def effective_auction_increment(self) -> int:
+        cur = self.auction_current_bid
+        base = max(1, self.auction_min_increment)
+        if cur >= 25000:
+            return max(base, 2500)
+        if cur >= 10000:
+            return max(base, 1000)
+        if cur >= 5000:
+            return max(base, 500)
+        if cur >= 2500:
+            return max(base, 250)
+        return base
+
+    def auction_bid(self, client_id: str, amount: int) -> tuple[bool, dict, str]:
+        with self._lock:
+            cid = self.client_links.get(client_id)
+            c = self.contestants.get(cid) if cid else None
+            if not c:
+                return False, self._snapshot_locked(client_id), "Join as a contestant first."
+            if not self.auction_active:
+                return False, self._snapshot_locked(client_id), "Auction is not active."
+            if c["id"] == self.auction_high_bidder_id:
+                return False, self._snapshot_locked(client_id), "You already hold the high bid."
+            min_needed = (self.auction_current_bid + self.effective_auction_increment()) if self.auction_high_bidder_id else max(1, self.auction_current_bid)
+            if amount < min_needed:
+                return False, self._snapshot_locked(client_id), f"Bid must be at least {min_needed}."
+            if int(c.get("credits", 0)) < amount:
+                return False, self._snapshot_locked(client_id), "Insufficient credits for that bid."
+            self.auction_current_bid = int(amount)
+            self.auction_high_bidder_id = c["id"]
+            self.auction_high_bidder_name = c["name"]
+            self.auction_high_bidder_avatar = c.get("avatar", "")
+            self.updated_at = time.time()
+            snap = self._snapshot_locked(client_id)
+            self._broadcast_locked(self._snapshot_locked())
+            return True, snap, ""
+
+    def auction_gavel(self) -> tuple[bool, dict]:
+        with self._lock:
+            if not self.auction_active:
+                return False, self._snapshot_locked()
+            self.auction_active = False
+            if self.auction_high_bidder_id and self.auction_high_bidder_id in self.contestants and self.auction_current_bid > 0:
+                c = self.contestants[self.auction_high_bidder_id]
+                c["credits"] = max(0, int(c.get("credits", 0)) - self.auction_current_bid)
+                self.auction_last_sold = {
+                    "item": self.auction_item,
+                    "winnerId": c["id"],
+                    "winnerName": c["name"],
+                    "winnerAvatar": c.get("avatar", ""),
+                    "amount": self.auction_current_bid,
+                }
+                self.auction_sold_seq += 1
+            self.updated_at = time.time()
+            snap = self._snapshot_locked()
+            self._broadcast_locked(snap)
+            return True, snap
+
+    def auction_reset(self) -> dict:
+        with self._lock:
+            self.auction_active = False
+            self.auction_current_bid = 0
+            self.auction_high_bidder_id = ""
+            self.auction_high_bidder_name = ""
+            self.auction_high_bidder_avatar = ""
+            self.auction_last_sold = None
             self.updated_at = time.time()
             snap = self._snapshot_locked()
             self._broadcast_locked(snap)
@@ -1351,6 +1459,40 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
         if api_path == "/api/onboarding":
             complete = bool(body.get("complete", True))
             snap = hub.set_onboarding_complete(complete)
+            self._send_json(snap, status=200)
+            return
+
+        if api_path == "/api/auction/start":
+            snap = hub.auction_start(
+                item_name=str(body.get("item", "Prize Auction")),
+                starting_bid=int(body.get("startingBid", 0)),
+                min_increment=int(body.get("minIncrement", 100)),
+            )
+            self._send_json(snap, status=200)
+            return
+
+        if api_path == "/api/auction/bid":
+            client_id = str(body.get("clientId") or "").strip()[:64]
+            try:
+                amount = int(body.get("amount", 0))
+            except (TypeError, ValueError):
+                self._send_json({"error": "Invalid bid amount"}, status=400)
+                return
+            ok, snap, err = hub.auction_bid(client_id, amount)
+            if not ok:
+                snap["error"] = err
+                self._send_json(snap, status=400)
+                return
+            self._send_json(snap, status=200)
+            return
+
+        if api_path == "/api/auction/gavel":
+            ok, snap = hub.auction_gavel()
+            self._send_json(snap, status=200 if ok else 400)
+            return
+
+        if api_path == "/api/auction/reset":
+            snap = hub.auction_reset()
             self._send_json(snap, status=200)
             return
 
