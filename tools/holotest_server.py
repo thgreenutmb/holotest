@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parent.parent
 APP_DIR = ROOT / "app"
 AVATAR_CHOICES_PATH = APP_DIR / "media" / "avatars" / "choices.json"
+CANTINA_SCENES_PATH = APP_DIR / "media" / "cantina" / "scenes.json"
 AVATAR_PROMPTS_DIR = ROOT / "tools" / "prompts" / "avatar-transitions"
 AVATAR_ACTION_PROMPTS_DIR = ROOT / "tools" / "prompts" / "avatar-actions"
 AVATAR_VIDEOS_DIR = APP_DIR / "media" / "avatar-videos"
@@ -502,7 +503,7 @@ class SessionHub:
         with self._lock:
             mode_changed = target_mode != self.mode and target_mode != "idle"
             entering_prompt_from_wager = (
-                target_mode in ("trivia", "holotest") and self.mode == target_mode and self.phase == "wager" and phase == "prompt"
+                target_mode == "trivia" and self.mode == "trivia" and self.phase == "wager" and phase == "prompt"
             )
             choices_changed = (
                 not entering_prompt_from_wager
@@ -694,7 +695,7 @@ class SessionHub:
         if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
             raise ValueError("Wager amount must be a non-negative integer")
         with self._lock:
-            if self.mode not in ("trivia", "holotest") or self.phase != "wager" or round_id != self.round_id:
+            if self.mode != "trivia" or self.phase != "wager" or round_id != self.round_id:
                 return False, self._snapshot_locked(client_id)
             cid = self.client_links.get(client_id)
             responder_key = cid if cid and cid in self.contestants else client_id
@@ -945,7 +946,7 @@ class SessionHub:
             tx = float(target.get("x", 61))
             ty = float(target.get("y", 43))
             tr = max(1.0, float(target.get("r", 8)))
-            hit = ((x - tx) ** 2 + (y - ty) ** 2) <= (tr ** 2)
+            hit = (((x - tx) / tr) ** 2 + ((y - ty) / (tr * 1.4)) ** 2) <= 1.0
             # Record only; credits are awarded once at reveal, ranked by on-device latency.
             self.cantina_hits.append({
                 "id": responder_key,
@@ -1275,6 +1276,33 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json({"error": f"Avatar queue unavailable: {exc}"}, status=500)
             return
 
+        if api_path == "/api/cantina-scenes":
+            if CANTINA_SCENES_PATH.is_file():
+                try:
+                    data = json.loads(CANTINA_SCENES_PATH.read_text(encoding="utf-8"))
+                    scenes = data if isinstance(data, list) else data.get("scenes", [])
+                    self._send_json({"scenes": scenes})
+                except (OSError, json.JSONDecodeError) as exc:
+                    self._send_json({"error": f"Failed to read cantina scenes: {exc}"}, status=500)
+            else:
+                self._send_json({"scenes": []})
+            return
+
+        if api_path == "/api/cantina-scenes":
+            scenes = body if isinstance(body, list) else body.get("scenes")
+            if not isinstance(scenes, list):
+                self._send_json({"error": "scenes must be a list"}, status=400)
+                return
+            try:
+                CANTINA_SCENES_PATH.parent.mkdir(parents=True, exist_ok=True)
+                tmp_path = CANTINA_SCENES_PATH.with_suffix(".json.tmp")
+                tmp_path.write_text(json.dumps(scenes, indent=2) + "\n", encoding="utf-8")
+                tmp_path.replace(CANTINA_SCENES_PATH)
+                self._send_json({"ok": True, "count": len(scenes)})
+            except OSError as exc:
+                self._send_json({"error": f"Failed to save cantina scenes: {exc}"}, status=500)
+            return
+
         if api_path == "/api/state":
             qs = parse_qs(parsed.query)
             client_id = qs.get("clientId", [None])[0]
@@ -1294,6 +1322,21 @@ class HolotestHandler(http.server.SimpleHTTPRequestHandler):
             body = self._read_json()
         except Exception:
             self._send_json({"error": "Invalid JSON"}, status=400)
+            return
+
+        if api_path == "/api/cantina-scenes":
+            scenes = body if isinstance(body, list) else body.get("scenes")
+            if not isinstance(scenes, list):
+                self._send_json({"error": "scenes must be a list"}, status=400)
+                return
+            try:
+                CANTINA_SCENES_PATH.parent.mkdir(parents=True, exist_ok=True)
+                tmp_path = CANTINA_SCENES_PATH.with_suffix(".json.tmp")
+                tmp_path.write_text(json.dumps(scenes, indent=2) + "\n", encoding="utf-8")
+                tmp_path.replace(CANTINA_SCENES_PATH)
+                self._send_json({"ok": True, "count": len(scenes)})
+            except OSError as exc:
+                self._send_json({"error": f"Failed to save cantina scenes: {exc}"}, status=500)
             return
 
         if api_path == "/api/state":

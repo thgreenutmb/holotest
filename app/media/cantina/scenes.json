@@ -1,0 +1,299 @@
+[
+  {
+    "num": "01",
+    "id": "cantina-search",
+    "label": "01 \u00b7 Cantina Crowd",
+    "image": "./media/cantina/cantina-search.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 47.4,
+        "y": 31.3,
+        "r": 5
+      },
+      {
+        "label": "Jake",
+        "x": 15.7,
+        "y": 40.1,
+        "r": 9
+      }
+    ]
+  },
+  {
+    "num": "02",
+    "id": "cantina-alcove",
+    "label": "02 \u00b7 Cantina Alcove",
+    "image": "./media/cantina/cantina-alcove.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 71.4,
+        "y": 47.2,
+        "r": 5
+      },
+      {
+        "label": "Jake",
+        "x": 33.9,
+        "y": 52.5,
+        "r": 8
+      },
+      {
+        "label": "Lauren",
+        "x": 68,
+        "y": 60.5,
+        "r": 7
+      }
+    ]
+  },
+  {
+    "num": "09",
+    "id": "temple-excavation",
+    "label": "09 \u00b7 Temple Excavation",
+    "image": "./media/cantina/temple-excavation.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 60.5,
+        "y": 44.9,
+        "r": 5
+      }
+    ]
+  },
+  {
+    "num": "03",
+    "id": "cantina-balcony",
+    "label": "03 \u00b7 Cantina Balcony",
+    "image": "./media/cantina/cantina-balcony.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 83.5,
+        "y": 73,
+        "r": 5
+      }
+    ]
+  },
+  {
+    "num": "11",
+    "id": "orbital-shipyard",
+    "label": "11 \u00b7 Orbital Shipyard",
+    "image": "./media/cantina/orbital-shipyard.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 68.8,
+        "y": 52.4,
+        "r": 5
+      }
+    ]
+  },
+  {
+    "num": "06",
+    "id": "spaceport-market-v2",
+    "label": "06 \u00b7 Spaceport Market v2",
+    "image": "./media/cantina/spaceport-market-v2.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 58,
+        "y": 33.1,
+        "r": 5
+      }
+    ]
+  },
+  {
+    "num": "08",
+    "id": "droid-factory-catwalk-v2",
+    "label": "08 \u00b7 Droid Factory v2",
+    "image": "./media/cantina/droid-factory-catwalk-v2.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 53.7,
+        "y": 41.1,
+        "r": 5
+      },
+      {
+        "label": "Jake",
+        "x": 75.8,
+        "y": 71.5,
+        "r": 11
+      }
+    ]
+  },
+  {
+    "num": "04",
+    "id": "cantina-balcony-v2",
+    "label": "04 \u00b7 Cantina Balcony v2",
+    "image": "./media/cantina/cantina-balcony-v2.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 61.7,
+        "y": 36.6,
+        "r": 6
+      },
+      {
+        "label": "Tim",
+        "x": 79.2,
+        "y": 45.6,
+        "r": 8
+      },
+      {
+        "label": "Jake",
+        "x": 49.8,
+        "y": 63.3,
+        "r": 7
+      }
+    ]
+  },
+  {
+    "num": "13",
+    "id": "festival-procession-v2",
+    "label": "13 \u00b7 Festival Procession v2",
+    "image": "./media/cantina/festival-procession-v2.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 63.4,
+        "y": 33,
+        "r": 5
+      },
+      {
+        "label": "Lauren",
+        "x": 18.3,
+        "y": 45.1,
+        "r": 10
+      }
+    ]
+  },
+  {
+    "num": "18",
+    "id": "spaceport-customs",
+    "label": "18 \u00b7 Spaceport Customs",
+    "image": "./media/cantina/spaceport-customs.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 70.7,
+        "y": 34.5,
+        "r": 8
+      }
+    ]
+  },
+  {
+    "num": "19",
+    "id": "underground-food-market",
+    "label": "19 \u00b7 Underground Food Market",
+    "image": "./media/cantina/underground-food-market.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 79.3,
+        "y": 40.9,
+        "r": 8
+      },
+      {
+        "label": "Gaylynn",
+        "x": 31.7,
+        "y": 43.8,
+        "r": 8
+      }
+    ]
+  },
+  {
+    "num": "16",
+    "id": "orbital-lounge",
+    "label": "16 \u00b7 Orbital Lounge",
+    "image": "./media/cantina/orbital-lounge.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 67.4,
+        "y": 31.3,
+        "r": 6
+      },
+      {
+        "label": "Gaylynn",
+        "x": 82.5,
+        "y": 42.2,
+        "r": 7
+      },
+      {
+        "label": "Hazel",
+        "x": 20.2,
+        "y": 36,
+        "r": 6
+      }
+    ]
+  },
+  {
+    "num": "14",
+    "id": "desert-festival",
+    "label": "14 \u00b7 Desert Festival",
+    "image": "./media/cantina/desert-festival.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 81.9,
+        "y": 40,
+        "r": 6
+      },
+      {
+        "label": "Hazel",
+        "x": 27.6,
+        "y": 40.6,
+        "r": 7
+      }
+    ]
+  },
+  {
+    "num": "15",
+    "id": "droid-repair-bazaar",
+    "label": "15 \u00b7 Droid Repair Bazaar",
+    "image": "./media/cantina/droid-repair-bazaar.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 64.3,
+        "y": 37.3,
+        "r": 7
+      }
+    ]
+  },
+  {
+    "num": "17",
+    "id": "rainy-transit-station",
+    "label": "17 \u00b7 Rainy Transit Station",
+    "image": "./media/cantina/rainy-transit-station.png",
+    "approved": true,
+    "targets": [
+      {
+        "label": "Suspect",
+        "x": 57.5,
+        "y": 32.6,
+        "r": 5
+      },
+      {
+        "label": "Hazel",
+        "x": 17.3,
+        "y": 35.6,
+        "r": 6
+      }
+    ]
+  }
+]

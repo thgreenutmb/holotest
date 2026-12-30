@@ -106,6 +106,7 @@ moduleCompletion?.addEventListener("click", () => {
   returnToCantinaFromScoreboard = false;
   returnToHolotestFromScoreboard = false;
   returnToTriviaFromScoreboard = false;
+  returnToAuctionFromScoreboard = false;
   if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = true;
   location.hash = "#/scoreboard";
 });
@@ -195,6 +196,9 @@ const managerTargetRadius = document.querySelector("#manager-target-radius");
 const managerAddTargetBtn = document.querySelector("#manager-add-target");
 const managerTargetList = document.querySelector("#manager-target-list");
 const contestantWait = document.querySelector("#contestant-wait");
+const contestantHoloReveal = document.querySelector("#contestant-holo-reveal");
+const contestantHoloStill = document.querySelector("#contestant-holo-still");
+const contestantHoloVideo = document.querySelector("#contestant-holo-video");
 const contestantWaitTitle = document.querySelector("#contestant-wait-title");
 const contestantWaitSub = document.querySelector("#contestant-wait-sub");
 const contestantLinkStatus = document.querySelector("#contestant-link-status");
@@ -1015,7 +1019,11 @@ function renderScoreboard() {
       : "standard";
   updateScoreboardBackdrop(scoreboardMood);
   const moduleWins = loadModuleWins();
-  const boardSig = JSON.stringify(list.map(c => [c.id, c.name, c.avatar, c.credits, c.lastDelta, moduleWins[c.id] || 0]));
+  const lastSold = serverState && serverState.auction && serverState.auction.lastSold ? serverState.auction.lastSold : null;
+  const boardSig = JSON.stringify([
+    list.map(c => [c.id, c.name, c.avatar, c.credits, c.lastDelta, moduleWins[c.id] || 0]),
+    lastSold ? [lastSold.winnerId, lastSold.amount, lastSold.item] : null
+  ]);
   if (scoreboardList.dataset.sig === boardSig) return;
   scoreboardList.dataset.sig = boardSig;
 
@@ -1027,7 +1035,8 @@ function renderScoreboard() {
   scoreboardList.replaceChildren(
     ...list.map((c, idx) => {
       const row = document.createElement("div");
-      row.className = "score-row" + (topCredits > 0 && c.credits === topCredits ? " is-leader" : "");
+      const isAuctionWinner = Boolean(lastSold && lastSold.winnerId === c.id);
+      row.className = "score-row" + (topCredits > 0 && c.credits === topCredits ? " is-leader" : "") + (isAuctionWinner ? " is-auction-winner" : "");
       row.dataset.contestantId = c.id;
       row.dataset.contestantId = c.id;
 
@@ -1060,12 +1069,11 @@ function renderScoreboard() {
 
       const credits = document.createElement("div");
       credits.className = "score-credits";
-      const wins = moduleWins[c.id] || 0;
-      if (wins > 0) {
-        const winsEl = document.createElement("span");
-        winsEl.className = "score-last-delta";
-        winsEl.textContent = wins + (wins === 1 ? " WIN" : " WINS");
-        credits.append(winsEl);
+      if (isAuctionWinner) {
+        const auctionEl = document.createElement("span");
+        auctionEl.className = "score-last-delta is-auction-deduct";
+        auctionEl.textContent = `AUCTION WIN · -${Number(lastSold.amount || 0)}`;
+        credits.append(auctionEl);
       }
       if (Number.isFinite(c.lastReactionMs)) {
         const reactEl = document.createElement("span");
@@ -1086,7 +1094,40 @@ function renderScoreboard() {
       unit.textContent = "CR";
       credits.append(unit);
 
-      row.append(rank, identity, credits);
+      const editForm = document.createElement("form");
+      editForm.className = "score-controls score-edit-form";
+      const editInput = document.createElement("input");
+      editInput.type = "number";
+      editInput.min = "0";
+      editInput.step = "1";
+      editInput.inputMode = "numeric";
+      editInput.className = "archive-input score-edit-input";
+      editInput.placeholder = "Set CR";
+      editInput.setAttribute("aria-label", "Set credits for " + c.name);
+      const editBtn = document.createElement("button");
+      editBtn.type = "submit";
+      editBtn.className = "archive-btn archive-btn-primary score-edit-btn";
+      editBtn.textContent = "Set";
+      editForm.append(editInput, editBtn);
+      const applyEdit = () => {
+        const raw = editInput.value.trim();
+        if (!raw) return;
+        const target = Math.max(0, Math.floor(Number(raw)));
+        if (!Number.isFinite(target)) return;
+        const delta = target - (Number(c.credits) || 0);
+        editInput.value = "";
+        editInput.blur();
+        if (delta !== 0) {
+          adjustContestantCredits(c.id, delta);
+        }
+      };
+      editForm.addEventListener("submit", e => {
+        e.preventDefault();
+        applyEdit();
+      });
+      editInput.addEventListener("change", applyEdit);
+
+      row.append(rank, identity, credits, editForm);
       return row;
     })
   );
@@ -1283,9 +1324,11 @@ function renderContestant() {
       contestantWait.hidden = true;
       contestantBriefing.hidden = true;
       if (cantinaModule) {
+        const wasHidden = cantinaModule.hidden || cantinaBriefing.hidden;
         contestantPad.hidden = true;
         cantinaModule.hidden = false;
         cantinaBriefing.hidden = false;
+        if (wasHidden) window.replayVeyruunPortraitVideo?.();
         cantinaSearch.hidden = true;
         if (cantinaManager) cantinaManager.hidden = true;
         const topActions = cantinaModule.querySelector(".cantina-top-actions");
@@ -1473,6 +1516,53 @@ function renderContestant() {
   }
 
   contestantWager.hidden = true;
+  if (
+    syncAvailable &&
+    serverState.mode === "holotest" &&
+    serverState.phase === "reveal" &&
+    serverState.itemId
+  ) {
+    const id = serverState.itemId;
+    const stillUrl = "./media/stills/" + id + ".png";
+    contestantChoices.hidden = true;
+    contestantWait.hidden = true;
+    if (contestantHoloReveal) contestantHoloReveal.hidden = false;
+    if (contestantHoloStill && contestantHoloStill.getAttribute("src") !== stillUrl) {
+      contestantHoloStill.src = stillUrl;
+    }
+    if (contestantHoloVideo) {
+      if (videoSet.has(id)) {
+        const videoUrl = "./media/videos/" + id + ".mp4";
+        contestantHoloVideo.muted = true;
+        contestantHoloVideo.defaultMuted = true;
+        contestantHoloVideo.loop = true;
+        contestantHoloVideo.playsInline = true;
+        contestantHoloVideo.defaultPlaybackRate = 2;
+        contestantHoloVideo.playbackRate = 2;
+        contestantHoloVideo.poster = stillUrl;
+        contestantHoloVideo.hidden = false;
+        if (contestantHoloVideo.getAttribute("src") !== videoUrl) {
+          contestantHoloVideo.src = videoUrl;
+          contestantHoloVideo.load();
+        }
+        const p = contestantHoloVideo.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } else {
+        contestantHoloVideo.pause();
+        contestantHoloVideo.removeAttribute("src");
+        contestantHoloVideo.hidden = true;
+      }
+    }
+    return;
+  }
+
+  if (contestantHoloReveal) contestantHoloReveal.hidden = true;
+  if (contestantHoloVideo && !contestantHoloVideo.hidden) {
+    contestantHoloVideo.pause();
+    contestantHoloVideo.removeAttribute("src");
+    contestantHoloVideo.hidden = true;
+  }
+
   const canSelect =
     syncAvailable &&
     serverState.phase === "prompt" &&
@@ -1846,7 +1936,14 @@ async function adjustContestantCredits(id, delta) {
         applyServerSnapshot(await res.json());
         return;
       }
-    } catch {}
+      const errData = await res.json().catch(() => ({}));
+      const msg = errData.error || `Server error (${res.status})`;
+      alert("Could not save credit change: " + msg);
+      return;
+    } catch (err) {
+      alert("Could not reach server to save credit change.");
+      return;
+    }
   }
   saveLocalContestants(
     localContestants.map(c => (c.id === id ? { ...c, credits: Math.max(0, (c.credits || 0) + delta) } : c))
@@ -2641,13 +2738,30 @@ function setView() {
   } else if (cantinaActive) {
     pushMainState("idle", false, "cantina").then(() => startSync());
   } else if (triviaActive) {
-    pushMainState(triviaPhase, false, "trivia").then(() => startSync());
+    if (prevRoute !== "trivia") {
+      triviaStep(true);
+      startSync();
+    } else {
+      pushMainState(triviaPhase, false, "trivia").then(() => startSync());
+    }
   } else if (serenityActive) {
-    updateSerenityMain();
-    pushMainState(serenityPhase === "scoreboard" ? "reveal" : serenityPhase, false, "serenity").then(() => startSync());
+    if (prevRoute !== "serenity") {
+      serenityRoundIdx = 0;
+      serenityPhase = "prompt";
+      updateSerenityMain();
+      pushMainState("prompt", true, "serenity").then(() => startSync());
+    } else {
+      updateSerenityMain();
+      pushMainState(serenityPhase === "scoreboard" ? "reveal" : serenityPhase, false, "serenity").then(() => startSync());
+    }
   } else if (emotionActive) {
-    updateEmotionMain();
-    pushMainState(emotionPhase, false, "emotion").then(() => startSync());
+    if (prevRoute !== "emotion") {
+      resetEmotion();
+      startSync();
+    } else {
+      updateEmotionMain();
+      pushMainState(emotionPhase, false, "emotion").then(() => startSync());
+    }
   } else if (nextRoute === "auction") {
     pushMainState("idle", false, "auction").then(() => startSync());
   } else if (mainIdleRoute) {
@@ -3352,7 +3466,7 @@ function startSerenityPadLoop() {
   }
 
   if (serenityPadState.type === "open") {
-    // Brightness pulse: 1s -> ~0.8s; for longer trials (>10s), return to 1s at the end
+    // Brightness pulse: 1s -> 0.65s without returning to 1s
     const now = performance.now();
     const targetMs = serenityPadState.targetMs || 10000;
     let pulse = 0;
@@ -3361,9 +3475,7 @@ function startSerenityPadLoop() {
       const dt = serenityPadState.lastPulseMs ? Math.min(0.1, (now - serenityPadState.lastPulseMs) / 1000) : 0;
       serenityPadState.lastPulseMs = now;
       const progress = Math.min(1, Math.max(0, elapsed / targetMs));
-      const freq = targetMs > 10000
-        ? 1 + 0.25 * Math.sin(Math.PI * progress)
-        : 1 + 0.25 * progress;
+      const freq = 1 + (1 / 0.65 - 1) * progress;
       serenityPadState.pulsePhase = (serenityPadState.pulsePhase || 0) + dt * freq * Math.PI * 2;
       const wave = 0.5 - 0.5 * Math.cos(serenityPadState.pulsePhase);
       pulse = wave * wave;
@@ -3847,6 +3959,7 @@ if (emotionTargetsGrid) {
 let returnToHolotestFromScoreboard = false;
 let returnToCantinaFromScoreboard = false;
 let returnToTriviaFromScoreboard = false;
+let returnToAuctionFromScoreboard = false;
 var resumeCantinaSearch = false;
 var setViewSkipBriefing = false;
 let cantinaTappedRoundId = -1;
@@ -3875,17 +3988,13 @@ function startCantinaClockForRound(roundId) {
 const CANTINA_SCENES_KEY = "jediholotest-cantina-scenes-v2";
 const DEFAULT_CANTINA_SCENES = [
   { num: "01", id: "cantina-search", label: "01 · Cantina Crowd", image: "./media/cantina/cantina-search.png", approved: true, targets: [{ label: "Suspect", x: 61, y: 43, r: 8 }] },
-  { num: "02", id: "spaceport-market", label: "02 · Spaceport Market", image: "./media/cantina/spaceport-market.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
-  { num: "03", id: "droid-factory-catwalk", label: "03 · Droid Factory", image: "./media/cantina/droid-factory-catwalk.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "04", id: "cantina-alcove", label: "04 · Cantina Alcove", image: "./media/cantina/cantina-alcove.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "05", id: "temple-excavation", label: "05 · Temple Excavation", image: "./media/cantina/temple-excavation.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
-  { num: "06", id: "festival-procession", label: "06 · Festival Procession", image: "./media/cantina/festival-procession.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "07", id: "cantina-balcony", label: "07 · Cantina Balcony", image: "./media/cantina/cantina-balcony.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "08", id: "orbital-shipyard", label: "08 · Orbital Shipyard", image: "./media/cantina/orbital-shipyard.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "09", id: "spaceport-market-v2", label: "09 · Spaceport Market v2", image: "./media/cantina/spaceport-market-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "10", id: "droid-factory-catwalk-v2", label: "10 · Droid Factory v2", image: "./media/cantina/droid-factory-catwalk-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "11", id: "cantina-balcony-v2", label: "11 · Cantina Balcony v2", image: "./media/cantina/cantina-balcony-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
-  { num: "12", id: "temple-excavation-v2", label: "12 · Temple Excavation v2", image: "./media/cantina/temple-excavation-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] },
   { num: "13", id: "festival-procession-v2", label: "13 · Festival Procession v2", image: "./media/cantina/festival-procession-v2.png", approved: true, targets: [{ label: "Suspect", x: 50, y: 50, r: 8 }] }
   ,{ num: "14", id: "spaceport-customs", label: "14 · Spaceport Customs", image: "./media/cantina/spaceport-customs.png", approved: true, targets: [{ label: "Veyruun", x: 72, y: 34, r: 5 }] }
   ,{ num: "15", id: "underground-food-market", label: "15 · Underground Food Market", image: "./media/cantina/underground-food-market.png", approved: true, targets: [{ label: "Veyruun", x: 80, y: 36, r: 5 }] }
@@ -3924,6 +4033,14 @@ function saveCantinaScenes() {
 }
 
 let cantinaScenes = loadCantinaScenes();
+fetch("./media/cantina/scenes.json", { cache: "no-store" })
+  .then(r => (r.ok ? r.json() : null))
+  .then(raw => {
+    if (!Array.isArray(raw) || !raw.length) return;
+    try { localStorage.setItem(CANTINA_SCENES_KEY, JSON.stringify(raw)); } catch {}
+    cantinaScenes = loadCantinaScenes();
+  })
+  .catch(() => {});
 let activeSceneIdx = 0;
 let activeTargetIdx = 0;
 let managerSceneIdx = 0;
@@ -4106,13 +4223,52 @@ if (contestantCantinaScene) {
   });
 }
 
+const launcherResetAllBtn = document.querySelector("#launcher-reset-all");
+if (launcherResetAllBtn) {
+  launcherResetAllBtn.addEventListener("click", async () => {
+    if (!window.confirm("Clear all enrollments, scores, and module progress?")) return;
+    try {
+      await Promise.all([
+        fetch(apiUrl("contestants/clear"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({})
+        }),
+        fetch(apiUrl("auction/reset"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({})
+        })
+      ]);
+    } catch {}
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(TRIVIA_KEY);
+      localStorage.removeItem(MODULE_WINS_KEY);
+    } catch {}
+    resetScoreboardReturnFlags();
+    index = 0;
+    triviaIndex = 0;
+    activeSceneIdx = 0;
+    activeTargetIdx = 0;
+    serenityRoundIdx = 0;
+    if (typeof resetEmotion === "function") resetEmotion();
+    location.reload();
+  });
+}
+
 const scoreboardSection = document.querySelector("#scoreboard");
 if (scoreboardSection) {
   scoreboardSection.addEventListener("click", event => {
     if (contestantActive) return;
     if (event.target.closest("a, button")) return;
-    if (!returnToCantinaFromScoreboard && !returnToTriviaFromScoreboard && !returnToHolotestFromScoreboard) return;
+    if (!returnToCantinaFromScoreboard && !returnToTriviaFromScoreboard && !returnToHolotestFromScoreboard && !returnToAuctionFromScoreboard) return;
     if (scoreboardContinueBtn) scoreboardContinueBtn.hidden = true;
+    if (returnToAuctionFromScoreboard) {
+      returnToAuctionFromScoreboard = false;
+      location.hash = "#/auction";
+      return;
+    }
     if (returnToCantinaFromScoreboard) {
       returnToCantinaFromScoreboard = false;
       const scene = cantinaScenes[activeSceneIdx] || cantinaScenes[0];
@@ -4204,11 +4360,10 @@ if ("serviceWorker" in navigator) {
   const content = document.querySelector("#module-intro-content");
   const titleEl = document.querySelector("#module-intro-title");
   const textEl = document.querySelector("#module-intro-text");
-  const titleLockup = document.querySelector("#module-title-lockup");
   const actionsEl = overlay ? overlay.querySelector(".module-intro-actions") : null;
   const backBtn = document.querySelector("#module-intro-back");
   const beginBtn = document.querySelector("#module-intro-begin");
-  if (!overlay || !scene || !sceneVideo || !familyPortrait || !content || !titleEl || !textEl || !titleLockup || !backBtn || !beginBtn) return;
+  if (!overlay || !scene || !sceneVideo || !familyPortrait || !content || !titleEl || !textEl || !backBtn || !beginBtn) return;
 
   const INTRO_IMAGE = "./media/transitions/transition01-landing-terrace.png";
 
@@ -4310,8 +4465,7 @@ if ("serviceWorker" in navigator) {
     }
     titleEl.textContent = brief.title;
     textEl.textContent = brief.text;
-    titleLockup.hidden = brief.mode !== "trivia";
-    content.classList.toggle("has-title-lockup", brief.mode === "trivia");
+    content.classList.remove("has-title-lockup");
     if (actionsEl) actionsEl.hidden = readOnly;
     content.hidden = true;
     renderFamilyPortrait(brief.poseSet);
@@ -4382,6 +4536,25 @@ if ("serviceWorker" in navigator) {
     closeIntro();
     if (target) location.hash = target;
   });
+  const slide = document.querySelector("#game-title-slide");
+  const enterBtn = document.querySelector("#game-title-enter");
+  if (slide && enterBtn) {
+    const hash = location.hash || "";
+    const isRoot = !hash || hash === "#" || hash === "#/";
+    const isPad = new URLSearchParams(location.search).has("pad") || hash.startsWith("#/pad");
+    if (isRoot && !isPad && !sessionStorage.getItem("wars_title_seen")) {
+      slide.hidden = false;
+      const dismiss = () => {
+        sessionStorage.setItem("wars_title_seen", "1");
+        slide.hidden = true;
+      };
+      enterBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dismiss();
+      });
+      slide.addEventListener("click", dismiss);
+    }
+  }
 })();
 
 (() => {
@@ -4566,9 +4739,14 @@ if ("serviceWorker" in navigator) {
     gavelBtn.addEventListener("click", () => {
       postAuction("auction/gavel", {})
         .then(() => {
+          returnToAuctionFromScoreboard = true;
           if (scoreboardContinueBtn) {
             scoreboardContinueBtn.hidden = false;
-            scoreboardContinueBtn.onclick = () => { location.hash = "#/auction"; };
+            scoreboardContinueBtn.onclick = () => {
+              returnToAuctionFromScoreboard = false;
+              scoreboardContinueBtn.hidden = true;
+              location.hash = "#/auction";
+            };
           }
           location.hash = "#/scoreboard";
         })
@@ -4603,5 +4781,24 @@ if ("serviceWorker" in navigator) {
     boostBtn.addEventListener("click", () => {
       submitBid(Number(boostInput ? boostInput.value : 0));
     });
+  }
+  const slide = document.querySelector("#game-title-slide");
+  const enterBtn = document.querySelector("#game-title-enter");
+  if (slide && enterBtn) {
+    const hash = location.hash || "";
+    const isRoot = !hash || hash === "#" || hash === "#/";
+    const isPad = new URLSearchParams(location.search).has("pad") || hash.startsWith("#/pad");
+    if (isRoot && !isPad && !sessionStorage.getItem("wars_title_seen")) {
+      slide.hidden = false;
+      const dismiss = () => {
+        sessionStorage.setItem("wars_title_seen", "1");
+        slide.hidden = true;
+      };
+      enterBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dismiss();
+      });
+      slide.addEventListener("click", dismiss);
+    }
   }
 })();

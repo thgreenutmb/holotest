@@ -22,6 +22,17 @@
     <div class="slot slot-left"></div><div class="slot slot-right"></div>
     <div class="screw screw-tl"></div><div class="screw screw-tr"></div><div class="screw screw-bl"></div><div class="screw screw-br"></div>
   </div>
+  <section class="game-title-slide" id="game-title-slide" hidden aria-label="Star Wars Trials">
+    <div class="game-title-slide-inner">
+      <div class="module-title-lockup" aria-label="Star Wars Trials">
+        <img src="./media/trivia/e03.jpg" alt="Star Wars">
+        <span>Trials</span>
+      </div>
+      <p class="eyebrow">Jedi Training Network · Evaluation Suite</p>
+      <button type="button" class="archive-btn archive-btn-primary archive-btn-lg" id="game-title-enter">Begin →</button>
+    </div>
+  </section>
+
   <section class="launcher" id="launcher" aria-labelledby="archive-title">
     <div class="launcher-effects" aria-hidden="true"></div>
     <header class="launcher-header">
@@ -34,13 +45,22 @@
           <span class="action-badge" id="launcher-contestant-count">0 students</span>
         </a>
         <a class="launcher-action-link" href="#/onboarding">Enroll students</a>
+        <button type="button" class="launcher-action-link" id="launcher-reset-all">Reset All</button>
       </div>
     </header>
 
     <nav class="module-grid" aria-label="Training modules">
       <a class="module-card module-card-active" href="#/holotest">
         <span class="module-number">01</span>
-        <span class="module-glyph glyph-holotest" aria-hidden="true"><i></i></span>
+        <span class="module-glyph" aria-hidden="true">
+          <svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="27" cy="27" r="21" opacity="0.45"/>
+            <circle cx="27" cy="27" r="13"/>
+            <path d="M27 3v7M27 44v7M3 27h7M44 27h7"/>
+            <polygon points="27,18 35,27 27,36 19,27" fill="currentColor" fill-opacity="0.14"/>
+            <circle cx="27" cy="27" r="2.2" fill="currentColor"/>
+          </svg>
+        </span>
         <span class="module-copy">
           <strong>Force Sensitivity</strong>
           <small>Holographic recognition trial · 20 objects</small>
@@ -51,7 +71,14 @@
 
       <a class="module-card module-card-active" href="#/cantina">
         <span class="module-number">02</span>
-        <span class="module-glyph glyph-creature" aria-hidden="true"><i></i></span>
+        <span class="module-glyph" aria-hidden="true">
+          <svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 27c5.5-9.5 13-14 21-14s15.5 4.5 21 14c-5.5 9.5-13 14-21 14S11.5 36.5 6 27z"/>
+            <circle cx="27" cy="27" r="7.5"/>
+            <circle cx="27" cy="27" r="2.5" fill="currentColor"/>
+            <path d="M12 10h-5v5M42 10h5v5M12 44h-5v-5M42 44h5v-5" opacity="0.55"/>
+          </svg>
+        </span>
         <span class="module-copy">
           <strong>Force Reaction</strong>
           <small>Visual identification trial · 1 hidden visitor</small>
@@ -62,7 +89,14 @@
 
       <a class="module-card module-card-active" href="#/trivia">
         <span class="module-number">03</span>
-        <span class="module-glyph glyph-trivia" aria-hidden="true"><i></i></span>
+        <span class="module-glyph" aria-hidden="true">
+          <svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="27,5 46,16 46,38 27,49 8,38 8,16"/>
+            <polygon points="27,13 38,27 27,41 16,27" fill="currentColor" fill-opacity="0.12"/>
+            <path d="M8 16l19 11 19-11M27 27v22" opacity="0.6"/>
+            <circle cx="27" cy="27" r="2.2" fill="currentColor"/>
+          </svg>
+        </span>
         <span class="module-copy">
           <strong>Test of Intelligence</strong>
           <small>4 difficulty tiers · wagering · 40 questions</small>
@@ -73,7 +107,15 @@
 
       <a class="module-card module-card-active" href="#/serenity">
         <span class="module-number">04</span>
-        <span class="module-glyph glyph-serenity" aria-hidden="true"><i></i></span>
+        <span class="module-glyph" aria-hidden="true">
+          <svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="27" cy="27" r="20" stroke-dasharray="3 4" opacity="0.55"/>
+            <circle cx="27" cy="27" r="13"/>
+            <circle cx="27" cy="27" r="6" fill="currentColor" fill-opacity="0.15"/>
+            <circle cx="27" cy="27" r="2" fill="currentColor"/>
+            <path d="M27 4v4M27 46v4M4 27h4M46 27h4"/>
+          </svg>
+        </span>
         <span class="module-copy">
           <strong>Test of Serenity</strong>
           <small>7 rounds · steadiness &amp; focus · 10s–60s</small>
@@ -84,10 +126,32 @@
 
       <a class="module-card module-card-active" href="#/emotion">
         <span class="module-number">05</span>
-        <span class="module-glyph glyph-emotion" aria-hidden="true"><i></i></span>
+        <span class="module-glyph" aria-hidden="true">
+          <svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="27,5 33,21 49,27 33,33 27,49 21,33 5,27 21,21" fill="currentColor" fill-opacity="0.12"/>
+            <circle cx="27" cy="27" r="6.5"/>
+            <circle cx="27" cy="27" r="2" fill="currentColor"/>
+          </svg>
+        </span>
         <span class="module-copy">
           <strong>Test of Emotion</strong>
           <small>60s trial · focus vs. retaliation</small>
+        </span>
+        <span class="module-status"><i></i> Ready</span>
+        <span class="module-enter" aria-hidden="true">Enter →</span>
+      </a>
+
+      <a class="module-card module-card-active" href="#/auction">
+        <span class="module-number">06</span>
+        <span class="module-glyph" aria-hidden="true">
+          <svg viewBox="0 0 54 54" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 15l12-8 7 11-12 8z" fill="currentColor" fill-opacity="0.14"/>
+            <path d="M29 24l15 19M10 44h24M14 40h16"/>
+          </svg>
+        </span>
+        <span class="module-copy">
+          <strong>Prize Auction</strong>
+          <small>Live bidding · stinger display · gavel deduction</small>
         </span>
         <span class="module-status"><i></i> Ready</span>
         <span class="module-enter" aria-hidden="true">Enter →</span>
@@ -102,10 +166,6 @@
     </div>
     <div class="module-intro-content" id="module-intro-content" hidden>
       <p class="eyebrow" id="module-intro-eyebrow">Trial Briefing</p>
-      <div class="module-title-lockup" id="module-title-lockup" hidden aria-label="Star Wars Trials">
-        <img src="./media/trivia/e03.jpg" alt="Star Wars">
-        <span>Trials</span>
-      </div>
       <h2 class="module-intro-title" id="module-intro-title"></h2>
       <p class="module-intro-text" id="module-intro-text"></p>
       <div class="module-intro-actions">
@@ -361,6 +421,10 @@
         <p class="wait-title" id="contestant-wait-title">Wait</p>
         <p class="wait-sub" id="contestant-wait-sub" hidden></p>
       </div>
+      <div class="contestant-holo-reveal" id="contestant-holo-reveal" hidden>
+        <img class="contestant-holo-still" id="contestant-holo-still" alt="">
+        <video class="contestant-holo-video" id="contestant-holo-video" autoplay muted loop playsinline webkit-playsinline hidden></video>
+      </div>
       <div class="contestant-serenity" id="contestant-serenity" hidden>
         <div class="serenity-backdrop serenity-pad-backdrop" aria-hidden="true">
           <img id="serenity-pad-backdrop-still" alt="">
@@ -376,6 +440,24 @@
           <span class="serenity-hold-ring"></span>
           <span class="serenity-hold-label" id="serenity-hold-label">HOLD</span>
         </button>
+      </div>
+
+      <div class="contestant-auction" id="contestant-auction" hidden>
+        <p class="eyebrow" id="auction-pad-item">Prize Auction</p>
+        <div class="auction-pad-stinger" id="auction-pad-stinger" hidden>
+          <video id="auction-pad-stinger-video" muted playsinline webkit-playsinline preload="none" hidden></video>
+          <img id="auction-pad-stinger-img" alt="" hidden>
+          <p class="auction-pad-stinger-caption" id="auction-pad-stinger-caption"></p>
+        </div>
+        <div class="auction-pad-status" id="auction-pad-status">Waiting for host to start auction…</div>
+        <div class="auction-pad-actions" id="auction-pad-actions" hidden>
+          <button type="button" class="archive-btn archive-btn-primary auction-next-btn" id="auction-next-btn">Bid 5</button>
+          <div class="auction-boost-row">
+            <input type="number" id="auction-boost-input" class="archive-input" min="1" step="100" placeholder="Higher amount">
+            <button type="button" class="archive-btn" id="auction-boost-btn">Boost Bid</button>
+          </div>
+        </div>
+        <p class="archive-error" id="auction-pad-error" hidden></p>
       </div>
 
       <div class="contestant-emotion" id="contestant-emotion" hidden>
@@ -481,7 +563,7 @@
     <div class="cantina-briefing" id="cantina-briefing">
       <figure class="subject-card">
         <div class="subject-media">
-          <video id="veyruun-portrait-video" src="./media/cantina/veyruun-portrait.mp4" poster="./media/cantina/veyruun-portrait.png" muted loop playsinline preload="metadata" aria-label="Moving reference scene of the Veyruun visitor to identify."></video>
+          <video id="veyruun-portrait-video" src="./media/cantina/veyruun-portrait.mp4" poster="./media/cantina/veyruun-portrait.png" muted playsinline preload="metadata" aria-label="Moving reference scene of the Veyruun visitor to identify."></video>
           <img src="./media/cantina/veyruun-portrait.png" alt="Portrait of the Veyruun visitor to identify: sea-green skin, three dark crown horns, amber eyes, glowing turquoise cheek spots, fin-like ears, and a rust-red collar.">
         </div>
         <figcaption><span>Archive subject 7A</span><i>Memorize visual signature</i></figcaption>
@@ -650,5 +732,33 @@
 <script src="./trivia.js"></script>
 <script src="./trivia-images.js"></script>
 <script src="./celebrations.js"></script>
+  <section class="auction-stage" id="auction-stage" hidden aria-label="Prize Auction">
+    <header class="archive-head">
+      <a class="archive-link" href="#/">← Modules</a>
+      <span class="archive-title">06 · Prize Auction</span>
+      <span class="archive-pill" id="auction-status-pill">Idle</span>
+    </header>
+    <div class="auction-body">
+      <div class="auction-controls">
+        <input type="text" id="auction-item-input" class="archive-input" maxlength="48" placeholder="Prize name" value="">
+        <input type="number" id="auction-start-input" class="archive-input" min="1000" step="50" placeholder="Starting bid" value="1000">
+        <button type="button" class="archive-btn archive-btn-primary" id="auction-start-btn">Start Auction</button>
+        <button type="button" class="archive-btn archive-btn-danger" id="auction-gavel-btn" disabled>Gavel (Sold!)</button>
+        <button type="button" class="archive-btn" id="auction-reset-btn">Reset</button>
+      </div>
+      <div class="auction-stinger-card" id="auction-stinger-card">
+        <div class="auction-stinger-media" id="auction-stinger-media">
+          <video id="auction-stinger-video" muted playsinline webkit-playsinline preload="none" hidden></video>
+          <img id="auction-stinger-img" alt="" hidden>
+        </div>
+        <div class="auction-stinger-copy">
+          <p class="eyebrow" id="auction-stinger-item">Prize Auction</p>
+          <h2 id="auction-stinger-bidder">No bids yet</h2>
+          <p class="auction-stinger-amount" id="auction-stinger-amount">0 credits</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
 <script src="./app.js"></script>
 </body></html>
