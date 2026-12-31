@@ -1,7 +1,7 @@
 "use strict";
 importScripts("./catalog.js", "./trivia-images.js");
 
-const CACHE = "holotest-v58";
+const CACHE = "holotest-v64";
 const AVATAR_IDS = ["jake01", "jake02", "lauren01", "lauren02", "tim01", "tim02", "gaylynn01", "gaylynn02", "hazel01", "hazel02"];
 const AVATAR_VIDEO_IDS = ["jake01", "jake02", "lauren01", "lauren02", "tim01", "tim02", "gaylynn01", "gaylynn02", "hazel01", "hazel02"];
 const CORE_ASSETS = [
@@ -73,6 +73,7 @@ const CORE_ASSETS = [
   ...AVATAR_IDS.map(id => "./media/avatar-fullbody/" + id + ".png"),
   ...AVATAR_IDS.map(id => "./media/avatar-fullbody-poses/observation/" + id + ".png"),
   ...AVATAR_IDS.map(id => "./media/avatar-fullbody-poses/archive/" + id + ".png"),
+  ...AVATAR_IDS.map(id => "./media/avatar-fullbody-poses/forest/" + id + ".png"),
   ...self.HOLO_CATALOG.ids.map(id => "./media/stills/" + id + ".png")
 ];
 const VIDEO_ASSETS = [

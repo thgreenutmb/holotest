@@ -125,7 +125,7 @@
     const avatarEvents = Array.isArray(next.avatarEvents) ? next.avatarEvents : [];
     if (options.fromInitialFetch) {
       lastAvatarEventId = avatarEvents.reduce((max, event) => Math.max(max, Number(event.id) || 0), lastAvatarEventId);
-    } else if (!options.contestantActive) {
+    } else {
       const fresh = avatarEvents.filter(event => (Number(event.id) || 0) > lastAvatarEventId);
       fresh.sort((a, b) => Number(a.id) - Number(b.id));
       for (const event of fresh) {

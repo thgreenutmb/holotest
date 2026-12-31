@@ -17,6 +17,9 @@ class TestScoringBulletproof(unittest.TestCase):
         self.cid_b = next(c["id"] for c in snap_d["contestants"] if c["name"] == "Bob")
         self.cid_c = next(c["id"] for c in snap_d["contestants"] if c["name"] == "Cara")
         self.cid_d = next(c["id"] for c in snap_d["contestants"] if c["name"] == "Dan")
+        # Use a zero balance so the awards and wager limits are explicit below.
+        for cid in (self.cid_a, self.cid_b, self.cid_c, self.cid_d):
+            self.hub.adjust_credits(cid, -10000)
         self.hub.client_links["client-a"] = self.cid_a
         self.hub.client_links["client-b"] = self.cid_b
         self.hub.client_links["client-c"] = self.cid_c
@@ -55,7 +58,7 @@ class TestScoringBulletproof(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.hub.submit_wager("client-a", rid, -10)
 
-        # Clamp wager to available credits
+        # Clamp wagers to 20% of available credits.
         ok, _ = self.hub.submit_wager("client-a", rid, 150)
         self.assertTrue(ok)
         ok, _ = self.hub.submit_wager("client-b", rid, 999)
@@ -73,10 +76,10 @@ class TestScoringBulletproof(unittest.TestCase):
         a = self._by_id(snap, self.cid_a)
         b = self._by_id(snap, self.cid_b)
         self.assertEqual(a["credits"], 200 + a["lastDelta"])
-        self.assertEqual(a["lastDelta"], 1300)
+        self.assertEqual(a["lastDelta"], 1300)  # 1,000 + 40 wager, plus 25% fastest bonus
         self.assertEqual(a["lastResult"], "wager-win")
-        self.assertEqual(b["credits"], 0)
-        self.assertEqual(b["lastDelta"], -50)
+        self.assertEqual(b["credits"], 40)
+        self.assertEqual(b["lastDelta"], -10)
         self.assertEqual(b["lastResult"], "wager-loss")
 
     def test_serenity_scoring_and_last_delta_reset(self):
